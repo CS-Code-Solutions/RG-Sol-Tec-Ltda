@@ -42,246 +42,383 @@
                 <h2>Nova RAT</h2>
 
                 <form id="os-form" style="margin-top: 20px;">
-                    <!-- Seleção de Cliente -->
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; font-weight: bold; margin-bottom: 5px;">Cliente:</label>
-                        <select id="client-select" required style="width: 100%; padding: 8px; box-sizing: border-box;">
-                            <option value="">A carregar clientes...</option>
-                        </select>
-                    </div>
-
-                    <!-- Dados do Equipamento -->
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Equipamento:</label>
-                            <input type="text" id="equipment" required style="width: 100%; padding: 8px; box-sizing: border-box;">
-                        </div>
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Marca:</label>
-                            <input type="text" id="brand" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Modelo:</label>
-                            <input type="text" id="model" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                        </div>
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Matrícula / N° de Série:</label>
-                            <input type="text" id="serial-number" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <!-- Tipo e Área de Serviço -->
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Tipo de Manutenção:</label>
-                            <select id="service-nature" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                                <option value="Corretiva">Corretiva</option>
-                                <option value="Preventiva">Preventiva</option>
-                                <option value="Garantia">Garantia</option>
-                            </select>
-                        </div>
-                        <div style="flex: 1; min-width: 200px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Área de Serviço:</label>
-                            <select id="service-area" required style="width: 100%; padding: 8px; box-sizing: border-box;">
-                                <option value="Elétrica">Elétrica</option>
-                                <option value="Mecânica">Mecânica</option>
-                                <option value="Eletrônica">Eletrônica</option>
-                                <option value="Hidráulica">Hidráulica</option>
-                                <option value="Outros">Outros</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- CRITÉRIOS DE COBRANÇA E DESLOCAMENTO -->
-                    <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd;">
-                        <h3 style="font-size: 15px; margin-top: 0; color: #2c3e50; margin-bottom: 15px;">Critérios de Cobrança e Deslocamento</h3>
+                    
+                    <!-- ==========================================
+                         PASSO 1: DADOS TÉCNICOS E SERVIÇO REALIZADO 
+                    =========================================== -->
+                    <div id="step-technical">
                         
-                        <!-- 1. HORA TRABALHADA -->
-                        <div style="margin-bottom: 12px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Cobrar Hora Trabalhada?</label>
-                            <select id="tem-hora" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                                <option value="sim">Sim</option>
-                                <option value="nao">Não</option>
+                        <!-- Seleção de Cliente -->
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Cliente:</label>
+                            <select id="client-select" required style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                <option value="">A carregar clientes...</option>
                             </select>
                         </div>
 
-                        <!-- Turnos e Valor da Hora -->
-                        <div id="bloco-turnos" style="background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
-                            <div style="margin-bottom: 10px;">
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor da Hora (R$):</label>
-                                <input type="number" step="0.01" id="valor-hora" value="200.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                        <!-- Dados do Equipamento -->
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Equipamento:</label>
+                                <input type="text" id="equipment" required style="width: 100%; padding: 8px; box-sizing: border-box;">
                             </div>
-                            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
-                                <div style="flex: 1; min-width: 180px;">
-                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Início Manhã:</label>
-                                    <input type="datetime-local" id="time-start-manha" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                                </div>
-                                <div style="flex: 1; min-width: 180px;">
-                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Final Manhã:</label>
-                                    <input type="datetime-local" id="time-end-manha" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                                </div>
-                            </div>
-                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                <div style="flex: 1; min-width: 180px;">
-                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Início Tarde:</label>
-                                    <input type="datetime-local" id="time-start-tarde" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                                </div>
-                                <div style="flex: 1; min-width: 180px;">
-                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Final Tarde (Encerramento):</label>
-                                    <input type="datetime-local" id="time-end-tarde" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                                </div>
+                            <div style="flex: 1; min-width: 200px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Marca:</label>
+                                <input type="text" id="brand" style="width: 100%; padding: 8px; box-sizing: border-box;">
                             </div>
                         </div>
 
-                        <!-- 2. KM RODADO -->
-                        <div style="margin-bottom: 12px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Cobrar Km Rodado?</label>
-                            <select id="tem-km" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                                <option value="nao">Não</option>
-                                <option value="sim">Sim</option>
-                            </select>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Modelo:</label>
+                                <input type="text" id="model" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                            </div>
+                            <div style="flex: 1; min-width: 200px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Matrícula / N° de Série:</label>
+                                <input type="text" id="serial-number" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                            </div>
                         </div>
 
-                        <!-- Campos Km e Valor por Km -->
-                        <div id="bloco-km" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
-                            <div style="margin-bottom: 10px;">
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor por Km (R$):</label>
-                                <input type="number" step="0.01" id="valor-km" placeholder="Ex: 2.50" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                        <!-- Tipo e Área de Serviço -->
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Tipo de Manutenção:</label>
+                                <select id="service-nature" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                    <option value="Corretiva">Corretiva</option>
+                                    <option value="Preventiva">Preventiva</option>
+                                    <option value="Garantia">Garantia</option>
+                                </select>
                             </div>
-                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                <div style="flex: 1; min-width: 180px;">
-                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Km Ida:</label>
-                                    <input type="number" step="0.1" id="km-ida" placeholder="Ex: 50" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Área de Serviço:</label>
+                                <select id="service-area" required style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                    <option value="Elétrica">Elétrica</option>
+                                    <option value="Mecânica">Mecânica</option>
+                                    <option value="Eletrônica">Eletrônica</option>
+                                    <option value="Hidráulica">Hidráulica</option>
+                                    <option value="Outros">Outros</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Técnico Responsável -->
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Técnico Responsável:</label>
+                            <input type="text" id="technician-name" required style="width: 100%; padding: 8px; box-sizing: border-box;">
+                        </div>
+
+                        <!-- Descrição -->
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Serviço Realizado / Descrição:</label>
+                            <textarea id="description" rows="4" style="width: 100%; padding: 8px; box-sizing: border-box;"></textarea>
+                        </div>
+
+                        <!-- ANEXOS DINÂMICOS COM NOME/RÓTULO -->
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd;">
+                            <label style="display: block; font-weight: bold; margin-bottom: 10px; color: #2c3e50;">Anexo(s)</label>
+                            
+                            <div id="container-anexos" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;">
+                                <div class="anexo-row" style="display: flex; gap: 10px; align-items: center; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                                    <input type="text" placeholder="Nome (Ex: Antes da Intervenção)" class="anexo-titulo" style="flex: 1; padding: 6px; box-sizing: border-box;">
+                                    <input type="file" accept="image/*" class="anexo-ficheiro" style="flex: 1; padding: 4px;">
                                 </div>
-                                <div style="flex: 1; min-width: 180px;">
-                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Km Volta:</label>
-                                    <input type="number" step="0.1" id="km-volta" placeholder="Ex: 50" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                                </div>
                             </div>
+
+                            <button type="button" id="btn-adicionar-anexo" style="padding: 6px 12px; background: #17a2b8; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">+ Adicionar outro anexo</button>
                         </div>
 
-                        <!-- 3. COMBUSTÍVEL -->
-                        <div style="margin-bottom: 12px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Adicionar Combustível?</label>
-                            <select id="tem-combustivel" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                                <option value="nao">Não</option>
-                                <option value="sim">Sim</option>
-                            </select>
-                        </div>
-
-                        <!-- Campos Litros e Valor do Litro -->
-                        <div id="bloco-combustivel" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
-                            <div style="margin-bottom: 10px;">
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor por Litro (R$):</label>
-                                <input type="number" step="0.01" id="valor-litro" placeholder="Ex: 6.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                            </div>
-                            <div>
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Quantidade (Litros):</label>
-                                <input type="number" step="0.1" id="combustivel-litros" placeholder="Ex: 15.5" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                            </div>
-                        </div>
-
-                        <!-- 4. OUTRAS DESPESAS (Pedágios, Alimentação, Hospedagem) -->
-                        <div style="margin-bottom: 8px;">
-                            <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Adicionar Outras Despesas (Pedágios, Alimentação, Hospedagem)?</label>
-                            <select id="tem-despesas" style="width: 100%; padding: 8px; box-sizing: border-box;">
-                                <option value="nao">Não</option>
-                                <option value="sim">Sim</option>
-                            </select>
-                        </div>
-
-                        <!-- Campos de Despesas Extras -->
-                        <div id="bloco-despesas" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
-                            <div style="margin-bottom: 10px;">
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Pedágios (R$):</label>
-                                <input type="number" step="0.01" id="valor-pedagio" value="0.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                            </div>
-                            <div style="margin-bottom: 10px;">
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Alimentação (R$):</label>
-                                <input type="number" step="0.01" id="valor-alimentacao" value="0.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                            </div>
-                            <div>
-                                <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Hospedagem (R$):</label>
-                                <input type="number" step="0.01" id="valor-hospedagem" value="0.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
-                            </div>
+                        <!-- BOTÃO DE TRANSIÇÃO (TELA LIMPA) -->
+                        <div style="margin-top: 30px; text-align: center;">
+                            <button type="button" id="btn-to-signature" style="width: 100%; max-width: 350px; padding: 14px; background: #1E293B; color: #00F5D4; font-size: 16px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                Avançar para Assinatura do Cliente ➔
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Técnico Responsável -->
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; font-weight: bold; margin-bottom: 5px;">Técnico Responsável:</label>
-                        <input type="text" id="technician-name" required style="width: 100%; padding: 8px; box-sizing: border-box;">
-                    </div>
 
-                    <!-- Descrição -->
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; font-weight: bold; margin-bottom: 5px;">Descrição do Serviço:</label>
-                        <textarea id="description" rows="4" style="width: 100%; padding: 8px; box-sizing: border-box;"></textarea>
-                    </div>
-
-                    <!-- ANEXOS DINÂMICOS COM NOME/RÓTULO -->
-                    <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd;">
-                        <label style="display: block; font-weight: bold; margin-bottom: 10px; color: #2c3e50;">Anexo(s)</label>
+                    <!-- ==========================================
+                         PASSO 2: TELA LIMPA (RESUMO E ASSINATURA) 
+                    =========================================== -->
+                    <div id="step-signature" style="display: none;">
                         
-                        <div id="container-anexos" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;">
-                            <div class="anexo-row" style="display: flex; gap: 10px; align-items: center; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
-                                <input type="text" placeholder="Nome do anexo (Ex: Antes da Intervenção)" class="anexo-titulo" style="flex: 1; padding: 6px; box-sizing: border-box;">
-                                <input type="file" accept="image/*" class="anexo-ficheiro" style="flex: 1; padding: 4px;">
+                        <!-- Resumo Limpo (Só Leitura) -->
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #0D9488; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);">
+                            <h3 style="margin-top: 0; color: #0D9488; border-bottom: 2px solid #0D9488; padding-bottom: 8px;">Resumo do Serviço (Para Conferência)</h3>
+                            <p style="margin: 8px 0; font-size: 15px;"><strong>Cliente:</strong> <span id="res-cliente" style="color: #334155;"></span></p>
+                            <p style="margin: 8px 0; font-size: 15px;"><strong>Equipamento:</strong> <span id="res-equip" style="color: #334155;"></span></p>
+                            <p style="margin: 8px 0; font-size: 15px;"><strong>Tipo de Manutenção:</strong> <span id="res-tipo" style="color: #334155;"></span></p>
+                            <div style="margin-top: 15px;">
+                                <strong style="font-size: 15px;">Serviço Realizado:</strong>
+                                <p id="res-desc" style="white-space: pre-wrap; font-size: 14px; color: #334155; background: #fff; padding: 10px; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px;"></p>
                             </div>
                         </div>
 
-                        <button type="button" id="btn-adicionar-anexo" style="padding: 6px 12px; background: #17a2b8; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">+ Adicionar outro anexo</button>
+                        <!-- Bloco de Assinatura -->
+                        <div style="text-align: center;">
+                            <h4 style="margin-bottom: 10px; color: #2c3e50;">Assinatura do Cliente / Responsável</h4>
+                            <canvas id="client-pad" style="border: 2px dashed #CBD5E1; width: 100%; height: 200px; background: #fff; touch-action: none; border-radius: 4px;"></canvas>
+                            
+                            <!-- Botões de Controlo da Assinatura -->
+                            <div id="sig-controls" style="margin-top: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                                <button type="button" id="clear-client" style="padding: 12px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 48%;">Limpar</button>
+                                
+                                <button type="button" id="btn-confirm-sig" style="padding: 12px 20px; background: #0D9488; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 48%;">✅ Confirmar</button>
+                            </div>
+
+                            <!-- Botão para o cliente pedir para corrigir algo (Volta para o Técnico) -->
+                            <div id="sig-correction-area" style="margin-top: 15px;">
+                                <button type="button" id="btn-back-to-tech" style="background: none; border: none; color: #dc3545; text-decoration: underline; font-size: 13px; cursor: pointer;">Notou algum erro? Voltar e corrigir dados</button>
+                            </div>
+
+                            <!-- Mensagem e Avanço (Revelado após confirmar) -->
+                            <div id="sig-success-area" style="display: none; margin-top: 20px; padding: 25px; background: #F8FAFC; border: 2px solid #0D9488; border-radius: 8px;">
+                                <div style="color: #0D9488; font-weight: bold; margin-bottom: 20px; font-size: 18px;">
+                                    Assinatura registada com sucesso! ✅
+                                </div>
+                                <p style="font-size: 13px; color: #64748B; margin-bottom: 15px;">Por favor, devolva o aparelho ao técnico.</p>
+                                
+                                <button type="button" id="btn-next-values" style="background-color: #1E293B; color: #00F5D4; padding: 14px 20px; font-weight: bold; font-size: 15px; border: none; border-radius: 4px; cursor: pointer; width: 100%; max-width: 300px;">
+                                    🔒 Avançar para Cobrança e Encerramento ➔
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Condição de Pagamento -->
-                    <div style="margin-bottom: 15px;">
-                        <label style="display: block; font-weight: bold; margin-bottom: 5px;">Condição de Pagamento (Dias):</label>
-                        <input type="text" id="payment-terms" placeholder="Ex: 30" required style="width: 100%; padding: 8px; box-sizing: border-box;">
-                    </div>
 
-                    <!-- Assinatura do Cliente -->
-                    <div style="margin-top: 20px;">
-                        <h4 style="margin-bottom: 5px;">Assinatura do Cliente</h4>
-                        <canvas id="client-pad" style="border: 1px solid #ccc; width: 100%; height: 150px; background: #fff; touch-action: none; border-radius: 4px;"></canvas>
-                        <button type="button" id="clear-client" style="margin-top: 5px; padding: 5px 10px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">Limpar Assinatura</button>
-                    </div>
+                    <!-- ==========================================
+                         PASSO 3: CRITÉRIOS DE COBRANÇA E FECHO 
+                    =========================================== -->
+                    <div id="step-commercial" style="display: none; margin-top: 25px; padding-top: 25px; border-top: 2px solid #00F5D4;">
+                        
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd;">
+                            <h3 style="font-size: 15px; margin-top: 0; color: #2c3e50; margin-bottom: 15px;">Critérios de Cobrança e Horários</h3>
+                            
+                            <!-- 1. HORA TRABALHADA -->
+                            <div style="margin-bottom: 12px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Cobrar Hora Trabalhada?</label>
+                                <select id="tem-hora" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                    <option value="sim">Sim</option>
+                                    <option value="nao">Não</option>
+                                </select>
+                            </div>
 
-                    <div style="margin-top: 30px;">
-                        <button type="submit" style="width: 100%; padding: 12px; background: #28a745; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer;">Guardar RAT</button>
+                            <!-- Turnos e Valor da Hora (Horário Final Encerra a Ordem) -->
+                            <div id="bloco-turnos" style="background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
+                                <div style="margin-bottom: 10px;">
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor da Hora (R$):</label>
+                                    <input type="number" step="0.01" id="valor-hora" value="200.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                                    <div style="flex: 1; min-width: 180px;">
+                                        <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Início Manhã:</label>
+                                        <input type="datetime-local" id="time-start-manha" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                    </div>
+                                    <div style="flex: 1; min-width: 180px;">
+                                        <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Final Manhã:</label>
+                                        <input type="datetime-local" id="time-end-manha" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                    <div style="flex: 1; min-width: 180px;">
+                                        <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Início Tarde:</label>
+                                        <input type="datetime-local" id="time-start-tarde" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                    </div>
+                                    <div style="flex: 1; min-width: 180px;">
+                                        <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px; color: #dc3545;">Encerramento da Ordem (Final Tarde):</label>
+                                        <input type="datetime-local" id="time-end-tarde" style="width: 100%; padding: 6px; box-sizing: border-box; border: 1px solid #dc3545;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. KM RODADO -->
+                            <div style="margin-bottom: 12px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Cobrar Km Rodado?</label>
+                                <select id="tem-km" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                    <option value="nao">Não</option>
+                                    <option value="sim">Sim</option>
+                                </select>
+                            </div>
+
+                            <!-- Campos Km -->
+                            <div id="bloco-km" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
+                                <div style="margin-bottom: 10px;">
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor por Km (R$):</label>
+                                    <input type="number" step="0.01" id="valor-km" placeholder="Ex: 2.50" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                    <div style="flex: 1; min-width: 180px;">
+                                        <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Km Ida:</label>
+                                        <input type="number" step="0.1" id="km-ida" placeholder="Ex: 50" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                    </div>
+                                    <div style="flex: 1; min-width: 180px;">
+                                        <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Km Volta:</label>
+                                        <input type="number" step="0.1" id="km-volta" placeholder="Ex: 50" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. COMBUSTÍVEL -->
+                            <div style="margin-bottom: 12px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Adicionar Combustível?</label>
+                                <select id="tem-combustivel" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                    <option value="nao">Não</option>
+                                    <option value="sim">Sim</option>
+                                </select>
+                            </div>
+
+                            <div id="bloco-combustivel" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
+                                <div style="margin-bottom: 10px;">
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor por Litro (R$):</label>
+                                    <input type="number" step="0.01" id="valor-litro" placeholder="Ex: 6.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Quantidade (Litros):</label>
+                                    <input type="number" step="0.1" id="combustivel-litros" placeholder="Ex: 15.5" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                            </div>
+
+                            <!-- 4. OUTRAS DESPESAS -->
+                            <div style="margin-bottom: 8px;">
+                                <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Adicionar Outras Despesas (Pedágios, Alimentação)?</label>
+                                <select id="tem-despesas" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                    <option value="nao">Não</option>
+                                    <option value="sim">Sim</option>
+                                </select>
+                            </div>
+
+                            <div id="bloco-despesas" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                                <div style="margin-bottom: 10px;">
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Pedágios (R$):</label>
+                                    <input type="number" step="0.01" id="valor-pedagio" value="0.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Alimentação (R$):</label>
+                                    <input type="number" step="0.01" id="valor-alimentacao" value="0.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Hospedagem (R$):</label>
+                                    <input type="number" step="0.01" id="valor-hospedagem" value="0.00" style="width: 100%; padding: 6px; box-sizing: border-box;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Condição de Pagamento -->
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Condição de Pagamento (Dias):</label>
+                            <input type="text" id="payment-terms" placeholder="Ex: 30" required style="width: 100%; padding: 8px; box-sizing: border-box;">
+                        </div>
+
+                        <!-- Botão de Guardar Final (Gera o Registo e Permite o PDF depois no Histórico) -->
+                        <div style="margin-top: 30px;">
+                            <button type="submit" style="width: 100%; padding: 16px; background: #28a745; color: white; font-size: 18px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.2);">💾 Encerrar e Guardar RAT Completa</button>
+                        </div>
                     </div>
                 </form>
             </div>
         </main>
     </div>
 
-    <!-- Script para controlo visual dos blocos dinâmicos e anexos -->
+    <!-- SCRIPT DE TRANSIÇÃO E LÓGICA DO ASSISTENTE (WIZARD) -->
     <script>
+        const stepTechnical = document.getElementById('step-technical');
+        const stepSignature = document.getElementById('step-signature');
+        const stepCommercial = document.getElementById('step-commercial');
+        const btnToSignature = document.getElementById('btn-to-signature');
+        const btnBackToTech = document.getElementById('btn-back-to-tech');
+        const btnConfirmSig = document.getElementById('btn-confirm-sig');
+        const btnNextValues = document.getElementById('btn-next-values');
+
+        // Avançar para a Tela de Resumo e Assinatura
+        btnToSignature.addEventListener('click', () => {
+            // Verifica preenchimento mínimo básico (opcional mas recomendado)
+            const equip = document.getElementById('equipment').value;
+            if(!equip) {
+                alert("Preencha ao menos o equipamento antes de avançar.");
+                return;
+            }
+
+            // Preenche o Resumo com os dados atuais
+            const clientSel = document.getElementById('client-select');
+            document.getElementById('res-cliente').textContent = clientSel.options[clientSel.selectedIndex]?.text || '';
+            document.getElementById('res-equip').textContent = equip;
+            document.getElementById('res-tipo').textContent = document.getElementById('service-nature').value;
+            document.getElementById('res-desc').textContent = document.getElementById('description').value;
+
+            // Oculta Técnico, Mostra Assinatura
+            stepTechnical.style.display = 'none';
+            stepSignature.style.display = 'block';
+
+            // Ajusta o Canvas da assinatura para garantir as proporções na nova tela visível
+            resizeClientCanvas();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Botão voltar (Caso o cliente peça para corrigir algo)
+        btnBackToTech.addEventListener('click', () => {
+            stepSignature.style.display = 'none';
+            stepTechnical.style.display = 'block';
+        });
+
+        // Confirmar Assinatura (Bloqueia o Ecrã e Liberta o Avanço Técnico)
+        btnConfirmSig.addEventListener('click', () => {
+            if (clientPad.isEmpty()) {
+                alert("O cliente precisa assinar antes de confirmar.");
+                return;
+            }
+            // Oculta comandos do cliente
+            document.getElementById('sig-controls').style.display = 'none';
+            document.getElementById('sig-correction-area').style.display = 'none';
+            
+            // Bloqueia e altera o visual da assinatura (proteção)
+            const canvasPad = document.getElementById('client-pad');
+            canvasPad.style.opacity = '0.6';
+            canvasPad.style.pointerEvents = 'none';
+            canvasPad.style.border = '2px solid #28a745';
+            
+            // Exibe mensagem e botão secreto para o Técnico
+            document.getElementById('sig-success-area').style.display = 'block';
+        });
+
+        // Técnico avança para Preenchimento Financeiro Final
+        btnNextValues.addEventListener('click', () => {
+            // Oculta a área de Resumo
+            stepSignature.style.display = 'none';
+            
+            // Reexibe a secção Técnica para manter o relatório visível e editável ao técnico
+            stepTechnical.style.display = 'block';
+            
+            // Mas esconde o botão "Avançar para Assinatura" para evitar confusão de voltar
+            btnToSignature.style.display = 'none';
+            
+            // Exibe a Parte Comercial Final
+            stepCommercial.style.display = 'block';
+            
+            // Faz scroll suave até aos valores
+            stepCommercial.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // EXIBIÇÃO DINÂMICA DOS CAMPOS COMERCIAIS
         document.getElementById('tem-hora').addEventListener('change', function() {
             document.getElementById('bloco-turnos').style.display = this.value === 'sim' ? 'block' : 'none';
         });
-
         document.getElementById('tem-km').addEventListener('change', function() {
             document.getElementById('bloco-km').style.display = this.value === 'sim' ? 'block' : 'none';
         });
-
         document.getElementById('tem-combustivel').addEventListener('change', function() {
             document.getElementById('bloco-combustivel').style.display = this.value === 'sim' ? 'block' : 'none';
         });
-
         document.getElementById('tem-despesas').addEventListener('change', function() {
             document.getElementById('bloco-despesas').style.display = this.value === 'sim' ? 'block' : 'none';
         });
 
+        // ADICIONAR MAIS ANEXOS
         document.getElementById('btn-adicionar-anexo').addEventListener('click', function() {
             const container = document.getElementById('container-anexos');
             const novaLinha = document.createElement('div');
             novaLinha.className = 'anexo-row';
             novaLinha.style.cssText = 'display: flex; gap: 10px; align-items: center; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc;';
             novaLinha.innerHTML = `
-                <input type="text" placeholder="Nome do anexo (Ex: Depois da Limpeza)" class="anexo-titulo" style="flex: 1; padding: 6px; box-sizing: border-box;">
+                <input type="text" placeholder="Nome (Ex: Depois da Limpeza)" class="anexo-titulo" style="flex: 1; padding: 6px; box-sizing: border-box;">
                 <input type="file" accept="image/*" class="anexo-ficheiro" style="flex: 1; padding: 4px;">
                 <button type="button" onclick="this.parentElement.remove()" style="background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">X</button>
             `;
@@ -316,7 +453,6 @@
                 e.stopPropagation();
                 sidebar.classList.toggle('active');
             });
-
             document.addEventListener('click', (event) => {
                 if (sidebar.classList.contains('active')) {
                     if (!sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
@@ -332,15 +468,15 @@
             window.location.href = 'login.html';
         });
 
-        // INICIALIZAÇÃO DA ASSINATURA DO CLIENTE COM AJUSTE DE PROPORÇÃO
+        // INICIALIZAÇÃO DA ASSINATURA DO CLIENTE
         const clientCanvas = document.getElementById('client-pad');
-        const clientPad = new SignaturePad(clientCanvas, {
+        window.clientPad = new SignaturePad(clientCanvas, {
             minWidth: 1,
             maxWidth: 2.5,
             penColor: "rgb(0, 0, 0)"
         });
 
-        function resizeClientCanvas() {
+        window.resizeClientCanvas = function() {
             if (!clientCanvas) return;
             const ratio = Math.max(window.devicePixelRatio || 1, 1);
             const data = clientPad.toData();
@@ -351,10 +487,9 @@
 
             clientPad.clear();
             clientPad.fromData(data);
-        }
+        };
 
         window.addEventListener("resize", resizeClientCanvas);
-        setTimeout(resizeClientCanvas, 200);
 
         document.getElementById('clear-client').addEventListener('click', () => clientPad.clear());
 
@@ -374,7 +509,6 @@
                 console.error("Erro ao carregar clientes:", error);
             }
         }
-
         carregarClientes();
 
         function fileToBase64(file) {
@@ -386,8 +520,14 @@
             });
         }
 
+        // SUBMISSÃO FINAL DO FORMULÁRIO (ENCERRAMENTO DA ORDEM)
         document.getElementById('os-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            if (clientPad.isEmpty()) {
+                alert("Aviso crítico: A assinatura do cliente não foi registada.");
+                return;
+            }
 
             const clientId = document.getElementById('client-select').value;
             const equipment = document.getElementById('equipment').value;
@@ -422,9 +562,8 @@
             const valorHospedagem = parseFloat(document.getElementById('valor-hospedagem').value) || 0;
             const valorDespesasTotal = temDespesas === 'sim' ? (valorPedagio + valorAlimentacao + valorHospedagem) : 0;
 
-            // Pega a assinatura salva do técnico nas Configurações como padrão
             const technicianSignature = localStorage.getItem('rg_assinatura_tecnico') || null;
-            const customerSignature = !clientPad.isEmpty() ? clientPad.toDataURL() : null;
+            const customerSignature = clientPad.toDataURL(); 
 
             const anexoRows = document.querySelectorAll('.anexo-row');
             const attachments = [];
@@ -458,6 +597,8 @@
             const valorCombustivelTotal = temCombustivel === 'sim' ? combustivelLitros * valorLitro : 0;
 
             const totalValue = (valorHorasTotal + valorKmTotal + valorCombustivelTotal + valorDespesasTotal).toFixed(2);
+            
+            // O horário final de facto é aquele que encerra a ordem (Geralmente Fim de Tarde, senão Fim de Manhã)
             const timeEndOficial = timeEndTarde ? timeEndTarde : (timeEndManha ? timeEndManha : '');
 
             try {
@@ -478,7 +619,7 @@
                     timeEndManha,
                     timeStartTarde,
                     timeEndTarde,
-                    timeEnd: timeEndOficial,
+                    timeEnd: timeEndOficial, 
                     totalHours: horasDecimais.toFixed(2),
                     totalHoursText,
                     valorHorasTotal: valorHorasTotal.toFixed(2),
@@ -502,8 +643,8 @@
                     createdAt: serverTimestamp()
                 });
 
-                alert("RAT criada com sucesso!");
-                window.location.href = 'index.html';
+                alert("RAT encerrada e guardada com sucesso!");
+                window.location.href = 'index.html'; // Remete ao histórico onde poderá gerar o PDF final
             } catch (error) {
                 console.error("Erro ao guardar RAT:", error);
                 alert("Ocorreu um erro ao guardar a RAT.");
