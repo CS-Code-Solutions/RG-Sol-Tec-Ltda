@@ -21,6 +21,7 @@
             <nav>
                 <a href="index.html" class="active">🏠 Início / Histórico</a>
                 <a href="clientes.html">👥 Gestão de Clientes</a>
+                <a href="maquinas.html">🛠️ Máquinas</a>
                 <a href="nova-os.html">📋 Nova RAT</a>
                 <a href="horas-extras.html">⏱️ Horas Extras</a>
                 
@@ -37,7 +38,7 @@
 
         <!-- Conteúdo Principal -->
         <main class="main-content">
-            <button class="menu-toggle" id="menuToggle">☰ Menu</button>
+            <button type="button" class="menu-toggle" id="menuToggle">☰ Menu</button>
 
             <div class="container" style="max-width: 800px;">
                 <h2>Histórico de RATs</h2>
@@ -238,7 +239,7 @@
                     <canvas id="canvasTecnicoConfig" style="border: 1px solid #ccc; background: #fff; cursor: crosshair; touch-action: none; border-radius: 4px; width: 100%; height: 120px;"></canvas>
                     <div id="boxPreviewAssinaturaTec" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; text-align: left;">
                         <span style="font-size: 11px; color: #1e8e3e; font-weight: bold; display: block; margin-bottom: 4px;">
-                            ✓ Pré-visualização salva:
+                            ✓ Pré-visualização salva (sincronizada):
                         </span>
                         <img id="imgPreviewAssinaturaTec" alt="Pré-visualização da assinatura do técnico" style="max-height: 60px; max-width: 100%; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
                     </div>
@@ -305,23 +306,62 @@
         }
     </script>
 
-    <!-- SCRIPT DE LÓGICA DO MODAL DE CONFIGURAÇÕES & BACKUP & CANVAS TÉCNICO -->
+    <!-- SCRIPT DE LÓGICA DO MODAL DE CONFIGURAÇÕES & BACKUP & CANVAS TÉCNICO (FIRESTORE + CACHE) -->
     <script type="module">
         import { db } from './js/firebase-config.js?v=3.9';
-        import { collection, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { collection, getDocs, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const DOC_CONFIG_EMPRESA = doc(db, "config", "empresa");
 
         const modalConfig = document.getElementById('modalConfiguracoes');
         const btnAbrir = document.getElementById('btnAbrirConfig');
         const btnFechar = document.getElementById('btnFecharConfig');
         const btnFecharAbaixo = document.getElementById('btnFecharConfigAbaixo');
 
-        function abrirModalConfiguracoes() {
+        function aplicarDadosEmpresaNoForm(empresa = {}) {
+            document.getElementById('cfgNomeEmpresa').value = empresa.nome || '';
+            document.getElementById('cfgCnpj').value = empresa.cnpj || '';
+            document.getElementById('cfgChavePix').value = empresa.chavePix || '';
+            document.getElementById('cfgBanco').value = empresa.banco || '';
+            document.getElementById('cfgAgencia').value = empresa.agencia || '';
+            document.getElementById('cfgConta').value = empresa.conta || '';
+        }
+
+        function carregarDadosEmpresaLocal() {
+            const empresa = JSON.parse(localStorage.getItem('rg_dados_empresa') || '{}');
+            aplicarDadosEmpresaNoForm(empresa);
+        }
+
+        async function sincronizarConfigFirestore() {
             carregarDadosEmpresaLocal();
+            const assinaturaLocal = localStorage.getItem('rg_assinatura_tecnico') || '';
+            if (assinaturaLocal) atualizarPreviewAssinaturaTec(assinaturaLocal);
+
+            try {
+                const snap = await getDoc(DOC_CONFIG_EMPRESA);
+                if (!snap.exists()) return;
+
+                const data = snap.data() || {};
+                if (data.empresa) {
+                    localStorage.setItem('rg_dados_empresa', JSON.stringify(data.empresa));
+                    aplicarDadosEmpresaNoForm(data.empresa);
+                }
+                if (data.assinaturaTecnico) {
+                    localStorage.setItem('rg_assinatura_tecnico', data.assinaturaTecnico);
+                    carregarAssinaturaTecnicoSalva();
+                }
+            } catch (err) {
+                console.warn("Falha ao ler config/empresa no Firestore (usando cache local):", err);
+            }
+        }
+
+        async function abrirModalConfiguracoes() {
             modalConfig.style.display = 'flex';
-            setTimeout(() => {
+            setTimeout(async () => {
                 reajustarCanvasTecnico();
                 carregarAssinaturaTecnicoSalva();
-            }, 100);
+                await sincronizarConfigFirestore();
+            }, 80);
         }
 
         function fecharModalConfiguracoes() {
@@ -364,27 +404,28 @@
         window.addEventListener('offline', atualizarStatusConexao);
         atualizarStatusConexao();
 
-        function carregarDadosEmpresaLocal() {
-            const empresa = JSON.parse(localStorage.getItem('rg_dados_empresa') || '{}');
-            document.getElementById('cfgNomeEmpresa').value = empresa.nome || '';
-            document.getElementById('cfgCnpj').value = empresa.cnpj || '';
-            document.getElementById('cfgChavePix').value = empresa.chavePix || '';
-            document.getElementById('cfgBanco').value = empresa.banco || '';
-            document.getElementById('cfgAgencia').value = empresa.agencia || '';
-            document.getElementById('cfgConta').value = empresa.conta || '';
-        }
-
-        document.getElementById('btnSalvarEmpresa')?.addEventListener('click', () => {
+        document.getElementById('btnSalvarEmpresa')?.addEventListener('click', async () => {
             const dados = {
-                nome: document.getElementById('cfgNomeEmpresa').value,
-                cnpj: document.getElementById('cfgCnpj').value,
-                chavePix: document.getElementById('cfgChavePix').value,
-                banco: document.getElementById('cfgBanco').value,
-                agencia: document.getElementById('cfgAgencia').value,
-                conta: document.getElementById('cfgConta').value
+                nome: document.getElementById('cfgNomeEmpresa').value.trim(),
+                cnpj: document.getElementById('cfgCnpj').value.trim(),
+                chavePix: document.getElementById('cfgChavePix').value.trim(),
+                banco: document.getElementById('cfgBanco').value.trim(),
+                agencia: document.getElementById('cfgAgencia').value.trim(),
+                conta: document.getElementById('cfgConta').value.trim()
             };
+
             localStorage.setItem('rg_dados_empresa', JSON.stringify(dados));
-            alert('Dados da empresa salvos com sucesso!');
+
+            try {
+                await setDoc(DOC_CONFIG_EMPRESA, {
+                    empresa: dados,
+                    atualizadoEm: new Date().toISOString()
+                }, { merge: true });
+                alert('Dados da empresa salvos e sincronizados no banco!');
+            } catch (err) {
+                console.error("Erro ao salvar empresa no Firestore:", err);
+                alert('Salvo apenas neste dispositivo (erro ao sincronizar com o banco).');
+            }
         });
 
         // --- CANVAS ASSINATURA TÉCNICO RESPONSÁVEL COM PRÉ-VISUALIZAÇÃO ---
@@ -479,7 +520,7 @@
             canvasTec.addEventListener('touchend', pararDesenhoTec);
         }
 
-        document.getElementById('btnLimparAssinaturaTec')?.addEventListener('click', () => {
+        document.getElementById('btnLimparAssinaturaTec')?.addEventListener('click', async () => {
             if (ctxTec && canvasTec) {
                 ctxTec.save();
                 ctxTec.setTransform(1, 0, 0, 1, 0, 0);
@@ -488,14 +529,24 @@
             }
             localStorage.removeItem('rg_assinatura_tecnico');
             atualizarPreviewAssinaturaTec(null);
+
+            try {
+                await setDoc(DOC_CONFIG_EMPRESA, {
+                    assinaturaTecnico: '',
+                    atualizadoEm: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.warn("Não foi possível limpar assinatura no Firestore:", err);
+            }
         });
 
-        document.getElementById('btnSalvarAssinaturaTec')?.addEventListener('click', () => {
+        document.getElementById('btnSalvarAssinaturaTec')?.addEventListener('click', async () => {
             if (!canvasTec) return;
             if (canvasEstaVazio(canvasTec)) {
                 alert('Assine no quadro antes de salvar.');
                 return;
             }
+
             const dataUrl = canvasTec.toDataURL('image/png');
             localStorage.setItem('rg_assinatura_tecnico', dataUrl);
             atualizarPreviewAssinaturaTec(dataUrl);
@@ -504,6 +555,17 @@
             if (preview) {
                 preview.style.display = 'block';
                 setTimeout(() => { preview.style.display = 'none'; }, 3000);
+            }
+
+            try {
+                await setDoc(DOC_CONFIG_EMPRESA, {
+                    assinaturaTecnico: dataUrl,
+                    atualizadoEm: new Date().toISOString()
+                }, { merge: true });
+                alert('Assinatura do técnico salva e sincronizada no banco!');
+            } catch (err) {
+                console.error("Erro ao salvar assinatura no Firestore:", err);
+                alert('Assinatura salva apenas neste dispositivo (erro ao sincronizar com o banco).');
             }
         });
 
@@ -535,9 +597,12 @@
                 const orders = [];
                 ordersSnap.forEach(d => orders.push({ id: d.id, ...d.data() }));
 
+                const configSnap = await getDoc(DOC_CONFIG_EMPRESA);
+
                 const backupData = {
                     dataExportacao: new Date().toISOString(),
-                    clients: clients,
+                    configEmpresa: configSnap.exists() ? configSnap.data() : null,
+                    clients,
                     service_orders: orders
                 };
 
@@ -573,6 +638,10 @@
                 try {
                     const conteudo = JSON.parse(e.target.result);
 
+                    if (conteudo.configEmpresa) {
+                        await setDoc(DOC_CONFIG_EMPRESA, conteudo.configEmpresa, { merge: true });
+                    }
+
                     if (conteudo.clients && Array.isArray(conteudo.clients)) {
                         for (const client of conteudo.clients) {
                             const cId = client.id;
@@ -600,12 +669,17 @@
             };
             reader.readAsText(file);
         });
+
+        // Sincroniza silenciosamente ao carregar a página para o PDF já ter dados atualizados
+        window.addEventListener('DOMContentLoaded', () => {
+            sincronizarConfigFirestore();
+        });
     </script>
 
     <!-- SCRIPT COM CACHE BUSTING (v=3.9) - RENDERIZAÇÃO COMPLETA DO HISTÓRICO -->
     <script type="module">
         import { db, auth } from './js/firebase-config.js?v=3.9';
-        import { collection, getDocs, doc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         let authChecked = false;
@@ -693,7 +767,8 @@
         }
 
         function gerarPayloadPix(chave, nome, cidade, valor, txid = "***") {
-            const chaveLimpa = chave.replace(/\D/g, '');
+            const chaveLimpa = (chave || '').replace(/\D/g, '');
+            if (!chaveLimpa) return '';
 
             const format = (id, val) => {
                 const len = String(val.length).padStart(2, '0');
@@ -704,23 +779,23 @@
                 return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
             };
 
-            nome = normalize(nome).substring(0, 25);
-            cidade = normalize(cidade).substring(0, 15);
+            nome = normalize(nome || 'EMPRESA').substring(0, 25);
+            cidade = normalize(cidade || 'PORTO ALEGRE').substring(0, 15);
 
-            let gui = format("00", "br.gov.bcb.pix");
-            let key = format("01", chaveLimpa);
-            let merchantAccountInformation = format("26", gui + key);
+            const gui = format("00", "br.gov.bcb.pix");
+            const key = format("01", chaveLimpa);
+            const merchantAccountInformation = format("26", gui + key);
             
-            let mcc = format("52", "0000");
-            let currency = format("53", "986");
-            let amountStr = format("54", Number(valor).toFixed(2));
-            let country = format("58", "BR");
-            let merchantName = format("59", nome);
-            let merchantCity = format("60", cidade);
-            let additionalDataField = format("62", format("05", txid));
+            const mcc = format("52", "0000");
+            const currency = format("53", "986");
+            const amountStr = format("54", Number(valor).toFixed(2));
+            const country = format("58", "BR");
+            const merchantName = format("59", nome);
+            const merchantCity = format("60", cidade);
+            const additionalDataField = format("62", format("05", txid));
             
-            let payloadWithoutCrc = merchantAccountInformation + mcc + currency + amountStr + country + merchantName + merchantCity + additionalDataField;
-            let payload = format("00", "01") + payloadWithoutCrc + "6304";
+            const payloadWithoutCrc = merchantAccountInformation + mcc + currency + amountStr + country + merchantName + merchantCity + additionalDataField;
+            const payload = format("00", "01") + payloadWithoutCrc + "6304";
             
             let crc = 0xFFFF;
             for (let i = 0; i < payload.length; i++) {
@@ -734,7 +809,7 @@
                     crc &= 0xFFFF;
                 }
             }
-            let crcHex = crc.toString(16).toUpperCase().padStart(4, '0');
+            const crcHex = crc.toString(16).toUpperCase().padStart(4, '0');
             return payload + crcHex;
         }
 
@@ -781,6 +856,30 @@
             } catch (err) {
                 console.warn("Imagem ignorada na geração do PDF:", err);
             }
+        }
+
+        async function obterConfigEmpresaParaPDF() {
+            let empresaSalva = JSON.parse(localStorage.getItem('rg_dados_empresa') || '{}');
+            let assinaturaTecnico = localStorage.getItem('rg_assinatura_tecnico') || '';
+
+            try {
+                const snap = await getDoc(doc(db, "config", "empresa"));
+                if (snap.exists()) {
+                    const data = snap.data() || {};
+                    if (data.empresa) {
+                        empresaSalva = { ...empresaSalva, ...data.empresa };
+                        localStorage.setItem('rg_dados_empresa', JSON.stringify(empresaSalva));
+                    }
+                    if (typeof data.assinaturaTecnico === 'string' && data.assinaturaTecnico.startsWith('data:image/')) {
+                        assinaturaTecnico = data.assinaturaTecnico;
+                        localStorage.setItem('rg_assinatura_tecnico', assinaturaTecnico);
+                    }
+                }
+            } catch (err) {
+                console.warn("Sem leitura remota de config/empresa no PDF, usando cache local:", err);
+            }
+
+            return { empresaSalva, assinaturaTecnico };
         }
 
         async function loadClientsFilter() {
@@ -1035,7 +1134,12 @@
 
         window.gerarEPartilharPDF = async function(osId) {
             try {
-                const order = allOrders.find(item => item.id === osId);
+                let order = allOrders.find(item => item.id === osId);
+                try {
+                    const snap = await getDoc(doc(db, "service_orders", osId));
+                    if (snap.exists()) order = { id: snap.id, ...snap.data() };
+                } catch (_) { /* mantém memória */ }
+
                 if (!order) {
                     alert("RAT não encontrada!");
                     return;
@@ -1049,7 +1153,7 @@
                 const { jsPDF } = window.jspdf;
                 const docPDF = new jsPDF();
 
-                const empresaSalva = JSON.parse(localStorage.getItem('rg_dados_empresa') || '{}');
+                const { empresaSalva, assinaturaTecnico } = await obterConfigEmpresaParaPDF();
                 const empresa = {
                     nome: empresaSalva.nome || "RG Soluções Técnicas",
                     razaoSocial: empresaSalva.nome || "RG SOLUCOES TECNICAS LTDA",
@@ -1089,19 +1193,13 @@
                 let y = 18;
 
                 function desenharCabecalho(titulo, isFirst = false) {
-                    if (!isFirst) {
-                        y += 12;
-                    } else {
-                        y += 3;
-                    }
-
+                    y += isFirst ? 3 : 12;
                     docPDF.setFillColor(230, 235, 245);
                     docPDF.rect(20, y, 170, 5, 'F');
                     docPDF.setFont("helvetica", "bold");
                     docPDF.setFontSize(8.5);
                     docPDF.setTextColor(40, 40, 40);
                     docPDF.text(titulo, 22, y + 3.5);
-                    
                     y += 9;
                 }
 
@@ -1214,18 +1312,19 @@
                 docPDF.text(`• Chave PIX: ${empresa.chavePix} | Favorecido: ${empresa.razaoSocial}`, 22, y);
 
                 const pixPayload = gerarPayloadPix(empresa.chavePix, empresa.razaoSocial, empresa.cidade, order.totalValue || 0, `RAT${numOSFormatted}`);
-                const qrCodeApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(pixPayload)}`;
-                
-                const qrResult = await getBase64ImageFromUrl(qrCodeApiUrl);
-                if (qrResult) {
-                    addImagemSegura(docPDF, qrResult.dataUrl, 156, (y - 9) + 8, 15, 15, 'JPEG');
-                    docPDF.setFontSize(6);
-                    docPDF.text("Escaneie para pagar", 154, (y + 8) + 8);
+                if (pixPayload) {
+                    const qrCodeApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(pixPayload)}`;
+                    const qrResult = await getBase64ImageFromUrl(qrCodeApiUrl);
+                    if (qrResult) {
+                        addImagemSegura(docPDF, qrResult.dataUrl, 156, (y - 9) + 8, 15, 15, 'JPEG');
+                        docPDF.setFontSize(6);
+                        docPDF.text("Escaneie para pagar", 154, (y + 8) + 8);
+                    }
                 }
 
                 y += 8; 
 
-                let sigY = y + 20; 
+                const sigY = y + 20; 
                 docPDF.setLineWidth(0.2);
                 docPDF.line(20, sigY + 10, 90, sigY + 10);
                 docPDF.line(120, sigY + 10, 190, sigY + 10);
@@ -1234,8 +1333,7 @@
                 docPDF.text("ASSINATURA DO CLIENTE", 38, sigY + 13.5);
                 docPDF.text("ASSINATURA TÉCNICO RESPONSÁVEL", 128, sigY + 13.5);
 
-                const assinaturaSalvaTecnico = localStorage.getItem('rg_assinatura_tecnico');
-                const techSigPDF = order.technicianSignature || assinaturaSalvaTecnico;
+                const techSigPDF = order.technicianSignature || assinaturaTecnico;
 
                 addImagemSegura(docPDF, techSigPDF, 125, sigY - 4, 45, 12, 'PNG');
                 addImagemSegura(docPDF, order.customerSignature, 25, sigY - 4, 45, 12, 'PNG');
@@ -1262,14 +1360,8 @@
                         if (imgResult) {
                             const maxWidth = 140;
                             const maxHeight = 110;
-                            let imgWidth = maxWidth;
-                            let imgHeight = (imgResult.height * maxWidth) / imgResult.width;
-
-                            if (imgHeight > maxHeight) {
-                                imgHeight = maxHeight;
-                                imgWidth = (imgResult.width * maxHeight) / imgResult.height;
-                            }
-
+                            const imgWidth = Math.min(maxWidth, (imgResult.width * maxHeight) / imgResult.height);
+                            const imgHeight = (imgResult.height * imgWidth) / imgResult.width;
                             const startX = 20 + (170 - imgWidth) / 2;
 
                             if (anexoY + imgHeight + 15 > 270) {
@@ -1337,21 +1429,13 @@
             const endDate = document.getElementById('filter-end').value;
 
             const filtered = allOrders.filter(order => {
-                if (selectedClient && order.clientId !== selectedClient) {
-                    return false;
-                }
-                if (selectedType && order.serviceNature !== selectedType) {
-                    return false;
-                }
+                if (selectedClient && order.clientId !== selectedClient) return false;
+                if (selectedType && order.serviceNature !== selectedType) return false;
                 const refDate = order.timeStartManha || order.timeStart;
                 if (refDate) {
                     const orderDateStr = refDate.split('T')[0];
-                    if (startDate && orderDateStr < startDate) {
-                        return false;
-                    }
-                    if (endDate && orderDateStr > endDate) {
-                        return false;
-                    }
+                    if (startDate && orderDateStr < startDate) return false;
+                    if (endDate && orderDateStr > endDate) return false;
                 }
                 return true;
             });
