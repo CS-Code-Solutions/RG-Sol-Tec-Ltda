@@ -73,7 +73,7 @@ async function carregarClientesMapa() {
             clientsMap[docSnap.id] = docSnap.data();
         });
     } catch (error) {
-        console.error("Erro ao carregar mapa de clientes:", error);
+        console.warn("Erro ao carregar mapa de clientes:", error?.code || error);
     }
 }
 
@@ -108,44 +108,57 @@ async function carregarSolicitacoesAssinatura() {
             }
         }
     } catch (error) {
-        console.error("Erro ao carregar solicitações de assinatura:", error);
+        console.warn("Erro ao carregar solicitações de assinatura:", error?.code || error);
     }
 }
 
 window.gerarLinkAssinatura = async function(osId) {
-    if (!currentUser) return;
+    if (!currentUser) {
+        alert("Sessão expirada. Faça login novamente.");
+        return;
+    }
     const os = allOrders.find(item => item.id === osId);
     if (!os) return;
 
-    const existing = signatureRequestsByOs[osId];
-    let reqId = existing?.id;
-
-    if (!reqId) {
-        const ref = await addDoc(collection(db, "signature_requests"), {
-            ownerId: currentUser.uid,
-            osId,
-            clientName: os.clientName || clientsMap[os.clientId]?.name || '',
-            clientEmail: os.clientEmail || clientsMap[os.clientId]?.email || '',
-            equipment: os.equipment || '',
-            status: 'pending',
-            signatureBase64: null,
-            createdAt: new Date()
-        });
-        reqId = ref.id;
-        signatureRequestsByOs[osId] = { id: reqId, osId, status: 'pending' };
-    }
-
-    const url = new URL(`assinar.html?id=${encodeURIComponent(reqId)}`, window.location.href).toString();
     try {
-        await navigator.clipboard?.writeText(url);
-        alert(`Link de assinatura copiado:\n${url}`);
-    } catch (_) {
-        prompt("Copie o link de assinatura:", url);
+        const existing = signatureRequestsByOs[osId];
+        let reqId = existing?.id;
+
+        if (!reqId) {
+            const ref = await addDoc(collection(db, "signature_requests"), {
+                ownerId: currentUser.uid,
+                osId,
+                clientName: os.clientName || clientsMap[os.clientId]?.name || '',
+                clientEmail: os.clientEmail || clientsMap[os.clientId]?.email || '',
+                equipment: os.equipment || '',
+                status: 'pending',
+                signatureBase64: null,
+                createdAt: new Date()
+            });
+            reqId = ref.id;
+            signatureRequestsByOs[osId] = { id: reqId, osId, status: 'pending' };
+        }
+
+        const url = new URL(`assinar.html?id=${encodeURIComponent(reqId)}`, window.location.href).toString();
+        try {
+            await navigator.clipboard?.writeText(url);
+            alert(`Link de assinatura copiado:\n${url}`);
+        } catch (_) {
+            prompt("Copie o link de assinatura:", url);
+        }
+    } catch (error) {
+        console.error("Erro ao gerar link de assinatura:", error);
+        alert(`Erro ao gerar link (${error?.code || 'desconhecido'}).`);
     }
 };
 
 async function loadHistory(startDate = null, endDate = null) {
-    if (!currentUser || !historyListDiv) return;
+    if (!historyListDiv) return;
+
+    if (!currentUser) {
+        historyListDiv.innerHTML = "<p>A aguardar autenticação...</p>";
+        return;
+    }
 
     try {
         const q = query(collection(db, "service_orders"), where("ownerId", "==", currentUser.uid));
@@ -218,7 +231,7 @@ async function loadHistory(startDate = null, endDate = null) {
         historyListDiv.innerHTML = html || "<p>Nenhuma O.S. encontrada para o intervalo de datas selecionado.</p>";
     } catch (error) {
         console.error("Erro ao carregar histórico:", error);
-        historyListDiv.innerHTML = "<p>Erro ao carregar os dados do histórico.</p>";
+        historyListDiv.innerHTML = `<p>Erro ao carregar os dados do histórico (${escapeHtml(error?.code || 'desconhecido')}).</p>`;
     }
 }
 
@@ -381,7 +394,10 @@ btnFilter?.addEventListener('click', () => {
 
 onAuthStateChanged(auth, async (user) => {
     currentUser = user || null;
-    if (!currentUser) return;
+    if (!currentUser) {
+        if (historyListDiv) historyListDiv.innerHTML = "<p>Sessão não autenticada.</p>";
+        return;
+    }
     await carregarClientesMapa();
     await loadHistory();
 });
