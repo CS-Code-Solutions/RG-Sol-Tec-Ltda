@@ -1,8 +1,10 @@
-import { db } from './firebase-config.js';
-import { collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { auth, db } from './firebase-config.js?v=3.9';
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { collection, getDocs, addDoc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const clientSelect = document.getElementById('client-select');
 const form = document.getElementById('os-form');
+let currentUser = null;
 
 function ajustarCanvas(canvas) {
     if (!canvas) return;
@@ -20,41 +22,36 @@ const clientPad = clientCanvas ? new SignaturePad(clientCanvas) : null;
 document.getElementById('clear-client')?.addEventListener('click', () => clientPad && clientPad.clear());
 
 async function loadClientsDropdown() {
+    if (!clientSelect || !currentUser) return;
+
     try {
-        const querySnapshot = await getDocs(collection(db, "clients"));
+        const q = query(collection(db, "clients"), where("ownerId", "==", currentUser.uid));
+        const querySnapshot = await getDocs(q);
         clientSelect.innerHTML = '<option value="">Selecione um cliente...</option>';
-        
+
         if (querySnapshot.empty) {
             clientSelect.innerHTML = '<option value="">Nenhum cliente cadastrado</option>';
             return;
         }
 
-        querySnapshot.forEach((doc) => {
-            const client = doc.data();
+        querySnapshot.forEach((docSnap) => {
+            const client = docSnap.data();
             const option = document.createElement('option');
-            option.value = doc.id;
-            
+            option.value = docSnap.id;
             option.dataset.clientName = client.name || client.razaoSocial || 'Cliente sem nome';
             option.dataset.clientEmail = client.email || '';
-
             option.textContent = `${client.name || client.razaoSocial} (${client.document || client.cnpj || 'N/A'})`;
             clientSelect.appendChild(option);
         });
     } catch (error) {
-        console.error("Erro ao carregar clientes: ", error);
+        console.error("Erro ao carregar clientes:", error);
         clientSelect.innerHTML = '<option value="">Erro ao carregar clientes</option>';
     }
 }
 
-if (clientSelect) {
-    loadClientsDropdown();
-}
-
 async function uploadAnexosParaImgBB() {
     const rows = document.querySelectorAll('.anexo-row');
-    if (!rows || rows.length === 0) {
-        return []; 
-    }
+    if (!rows || rows.length === 0) return [];
 
     const attachments = [];
     const apiKey = "760f9d5337196e65847ca8351f92398f";
@@ -63,12 +60,9 @@ async function uploadAnexosParaImgBB() {
         const row = rows[i];
         const titleInput = row.querySelector('.anexo-titulo');
         const fileInput = row.querySelector('.anexo-ficheiro');
-        
         const title = titleInput ? titleInput.value.trim() || `Anexo ${i + 1}` : `Anexo ${i + 1}`;
-        
-        if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-            continue;
-        }
+
+        if (!fileInput || !fileInput.files || fileInput.files.length === 0) continue;
 
         const file = fileInput.files[0];
         const formData = new FormData();
@@ -79,13 +73,9 @@ async function uploadAnexosParaImgBB() {
                 method: "POST",
                 body: formData
             });
-            
             const data = await response.json();
             if (data.success) {
-                attachments.push({
-                    title: title,
-                    url: data.data.url
-                });
+                attachments.push({ title, url: data.data.url });
             } else {
                 console.error("Falha no ImgBB para a imagem:", file.name, data);
             }
@@ -101,8 +91,16 @@ if (form) {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        if (clientPad && clientPad.isEmpty()) {
-            alert("A assinatura do Cliente é obrigatória.");
+        if (!currentUser) {
+            alert("Sessão expirada. Faça login novamente.");
+            return;
+        }
+
+        const assinaturaRemotaAtiva = document.getElementById('assinatura-remota')?.checked || false;
+        const hasLocalClientSig = clientPad && !clientPad.isEmpty();
+
+        if (!assinaturaRemotaAtiva && clientPad && !hasLocalClientSig) {
+            alert("A assinatura do Cliente é obrigatória ou ative o envio remoto.");
             return;
         }
 
@@ -111,7 +109,6 @@ if (form) {
         const attachments = await uploadAnexosParaImgBB();
         const selectedOption = clientSelect.options[clientSelect.selectedIndex];
 
-        // CÁLCULO DE HORAS TRABALHADAS
         const temHora = document.getElementById('tem-hora').value === 'sim';
         const valorHora = parseFloat(document.getElementById('valor-hora').value) || 0;
         const timeStartManha = document.getElementById('time-start-manha').value;
@@ -131,15 +128,13 @@ if (form) {
             }
         }
         if (minutosTotais < 0) minutosTotais = 0;
-        
+
         const horasDecimais = minutosTotais / 60;
         const valorHorasTotal = temHora ? (horasDecimais * valorHora) : 0;
-
         const horasExatas = Math.floor(minutosTotais / 60);
         const minutosRestantes = minutosTotais % 60;
         const totalHoursText = `${horasExatas}h ${minutosRestantes}m`;
 
-        // CÁLCULO DE KM
         const temKm = document.getElementById('tem-km').value === 'sim';
         const valorKm = parseFloat(document.getElementById('valor-km').value) || 0;
         const kmIda = parseFloat(document.getElementById('km-ida').value) || 0;
@@ -147,19 +142,17 @@ if (form) {
         const totalKm = kmIda + kmVolta;
         const valorKmTotal = temKm ? (totalKm * valorKm) : 0;
 
-        // CÁLCULO DE COMBUSTÍVEL
         const temCombustivel = document.getElementById('tem-combustivel').value === 'sim';
         const valorLitro = parseFloat(document.getElementById('valor-litro').value) || 0;
         const combustivelLitros = parseFloat(document.getElementById('combustivel-litros').value) || 0;
         const valorCombustivelTotal = temCombustivel ? (combustivelLitros * valorLitro) : 0;
 
-        // VALOR TOTAL GERAL
         const totalValue = valorHorasTotal + valorKmTotal + valorCombustivelTotal;
-
-        // Pega assinatura salva do técnico nas configurações
         const technicianSignature = localStorage.getItem('rg_assinatura_tecnico') || null;
+        const customerSignature = hasLocalClientSig ? clientPad.toDataURL() : null;
 
         const osData = {
+            ownerId: currentUser.uid,
             clientId: clientSelect.value,
             clientName: selectedOption ? selectedOption.dataset.clientName : '',
             clientEmail: selectedOption ? selectedOption.dataset.clientEmail : '',
@@ -169,7 +162,6 @@ if (form) {
             serialNumber: document.getElementById('serial-number').value,
             serviceNature: document.getElementById('service-nature').value,
             serviceArea: document.getElementById('service-area').value,
-            
             temHora: temHora ? 'sim' : 'nao',
             valorHora: valorHora.toFixed(2),
             timeStartManha: timeStartManha || "",
@@ -177,42 +169,64 @@ if (form) {
             timeStartTarde: timeStartTarde || "",
             timeEndTarde: timeEndTarde || "",
             totalHours: horasDecimais.toFixed(2),
-            totalHoursText: totalHoursText,
+            totalHoursText,
             valorHorasTotal: valorHorasTotal.toFixed(2),
-
             temKm: temKm ? 'sim' : 'nao',
             valorKm: valorKm.toFixed(2),
-            kmIda: kmIda,
-            kmVolta: kmVolta,
-            totalKm: totalKm,
+            kmIda,
+            kmVolta,
+            totalKm,
             valorKmTotal: valorKmTotal.toFixed(2),
-
             temCombustivel: temCombustivel ? 'sim' : 'nao',
             valorLitro: valorLitro.toFixed(2),
-            combustivelLitros: combustivelLitros,
+            combustivelLitros,
             valorCombustivelTotal: valorCombustivelTotal.toFixed(2),
-
             totalValue: totalValue.toFixed(2),
             description: document.getElementById('description').value,
             paymentTerms: document.getElementById('payment-terms').value,
-            attachments: attachments || [], 
-            imageUrls: attachments.map(a => a.url), 
+            attachments,
+            imageUrls: attachments.map(a => a.url),
             technicianName: document.getElementById('technician-name').value,
-            technicianSignature: technicianSignature,
-            customerSignature: clientPad ? clientPad.toDataURL() : null,
+            technicianSignature,
+            customerSignature,
+            signatureStatus: customerSignature ? 'signed' : 'pending',
             createdAt: new Date()
         };
 
         try {
-            await addDoc(collection(db, "service_orders"), osData);
-            alert("Ordem de Serviço registada com sucesso!");
+            const osRef = await addDoc(collection(db, "service_orders"), osData);
+
+            if (!customerSignature) {
+                const reqRef = await addDoc(collection(db, "signature_requests"), {
+                    ownerId: currentUser.uid,
+                    osId: osRef.id,
+                    clientName: osData.clientName,
+                    clientEmail: osData.clientEmail,
+                    equipment: osData.equipment,
+                    status: 'pending',
+                    signatureBase64: null,
+                    createdAt: new Date()
+                });
+                const signUrl = new URL(`assinar.html?id=${encodeURIComponent(reqRef.id)}`, window.location.href).toString();
+                try {
+                    await navigator.clipboard?.writeText(signUrl);
+                } catch (_) {}
+                alert(`O.S. registada! Link de assinatura copiado:\n${signUrl}`);
+            } else {
+                alert("Ordem de Serviço registada com sucesso!");
+            }
+
             form.reset();
             if (clientPad) clientPad.clear();
-            
-            window.location.href = "index.html"; 
+            window.location.href = "index.html";
         } catch (error) {
-            console.error("Erro ao guardar O.S.: ", error);
-            alert("Ocorreu um erro ao gravar a O.S. Verifica a consola.");
+            console.error("Erro ao guardar O.S.:", error);
+            alert("Ocorreu um erro ao gravar a O.S. Verifique a consola.");
         }
     });
 }
+
+onAuthStateChanged(auth, async (user) => {
+    currentUser = user || null;
+    if (currentUser) await loadClientsDropdown();
+});
