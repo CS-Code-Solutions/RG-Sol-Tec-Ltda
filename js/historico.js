@@ -1,11 +1,30 @@
-import { db } from './firebase-config.js';
-import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { auth, db } from './firebase-config.js?v=3.9';
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { collection, getDocs, query, where, addDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const historyListDiv = document.getElementById('history-list');
 const btnFilter = document.getElementById('btn-filter');
 
+let currentUser = null;
 let allOrders = [];
 let clientsMap = {};
+let signatureRequestsByOs = {};
+
+function escapeHtml(value = '') {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function toMillis(val) {
+    if (!val) return 0;
+    if (typeof val.toMillis === 'function') return val.toMillis();
+    if (val instanceof Date) return val.getTime();
+    const parsed = Date.parse(val);
+    return Number.isNaN(parsed) ? 0 : parsed;
+}
 
 async function getBase64ImageFromUrl(imageUrl) {
     try {
@@ -45,8 +64,10 @@ function adicionarImagemSegura(docPDF, source, x, y, w, h) {
 }
 
 async function carregarClientesMapa() {
+    if (!currentUser) return;
     try {
-        const querySnapshot = await getDocs(collection(db, "clients"));
+        const q = query(collection(db, "clients"), where("ownerId", "==", currentUser.uid));
+        const querySnapshot = await getDocs(q);
         clientsMap = {};
         querySnapshot.forEach((docSnap) => {
             clientsMap[docSnap.id] = docSnap.data();
@@ -56,9 +77,78 @@ async function carregarClientesMapa() {
     }
 }
 
-async function loadHistory(startDate = null, endDate = null) {
+async function carregarSolicitacoesAssinatura() {
+    if (!currentUser) return;
     try {
-        const q = query(collection(db, "service_orders"), orderBy("createdAt", "desc"));
+        const q = query(collection(db, "signature_requests"), where("ownerId", "==", currentUser.uid));
+        const querySnapshot = await getDocs(q);
+        signatureRequestsByOs = {};
+
+        for (const docSnap of querySnapshot.docs) {
+            const req = { id: docSnap.id, ...docSnap.data() };
+            if (!req.osId) continue;
+
+            const existing = signatureRequestsByOs[req.osId];
+            if (!existing || req.signatureBase64) {
+                signatureRequestsByOs[req.osId] = req;
+            }
+
+            if (req.signatureBase64 && req.status === 'signed') {
+                const osObj = allOrders.find(item => item.id === req.osId);
+                if (osObj && !osObj.customerSignature) {
+                    osObj.customerSignature = req.signatureBase64;
+                    osObj.signatureStatus = 'signed';
+                    try {
+                        await updateDoc(doc(db, "service_orders", req.osId), {
+                            customerSignature: req.signatureBase64,
+                            signatureStatus: 'signed'
+                        });
+                    } catch (_) {}
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Erro ao carregar solicitações de assinatura:", error);
+    }
+}
+
+window.gerarLinkAssinatura = async function(osId) {
+    if (!currentUser) return;
+    const os = allOrders.find(item => item.id === osId);
+    if (!os) return;
+
+    const existing = signatureRequestsByOs[osId];
+    let reqId = existing?.id;
+
+    if (!reqId) {
+        const ref = await addDoc(collection(db, "signature_requests"), {
+            ownerId: currentUser.uid,
+            osId,
+            clientName: os.clientName || clientsMap[os.clientId]?.name || '',
+            clientEmail: os.clientEmail || clientsMap[os.clientId]?.email || '',
+            equipment: os.equipment || '',
+            status: 'pending',
+            signatureBase64: null,
+            createdAt: new Date()
+        });
+        reqId = ref.id;
+        signatureRequestsByOs[osId] = { id: reqId, osId, status: 'pending' };
+    }
+
+    const url = new URL(`assinar.html?id=${encodeURIComponent(reqId)}`, window.location.href).toString();
+    try {
+        await navigator.clipboard?.writeText(url);
+        alert(`Link de assinatura copiado:\n${url}`);
+    } catch (_) {
+        prompt("Copie o link de assinatura:", url);
+    }
+};
+
+async function loadHistory(startDate = null, endDate = null) {
+    if (!currentUser || !historyListDiv) return;
+
+    try {
+        const q = query(collection(db, "service_orders"), where("ownerId", "==", currentUser.uid));
         const querySnapshot = await getDocs(q);
 
         historyListDiv.innerHTML = "";
@@ -69,11 +159,16 @@ async function loadHistory(startDate = null, endDate = null) {
             return;
         }
 
-        let html = "";
         querySnapshot.forEach((docSnap) => {
-            const os = { id: docSnap.id, ...docSnap.data() };
-            allOrders.push(os);
+            allOrders.push({ id: docSnap.id, ...docSnap.data() });
+        });
 
+        allOrders.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+
+        await carregarSolicitacoesAssinatura();
+
+        let html = "";
+        allOrders.forEach((os) => {
             const dataRef = os.timeEndTarde || os.timeEnd || os.timeStartManha || os.timeStart || '';
             if (startDate || endDate) {
                 const osDate = dataRef.includes('T') ? dataRef.split('T')[0] : dataRef.slice(0, 10);
@@ -87,24 +182,31 @@ async function loadHistory(startDate = null, endDate = null) {
             const maoDeObra = os.laborValueManual ?? '0.00';
             const dataInicio = os.timeStartManha || os.timeStart || 'N/A';
             const dataFim = os.timeEndTarde || os.timeEnd || 'N/A';
+            const sigReq = signatureRequestsByOs[os.id];
+            const assinaturaOk = Boolean(os.customerSignature || sigReq?.signatureBase64);
 
             html += `
                 <div style="background: #fff; margin-bottom: 15px; padding: 15px; border-radius: 6px; border: 1px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                    <h3 style="margin: 0 0 10px 0; color: #007BFF;">Cliente: ${clientName}</h3>
-                    <p style="margin: 4px 0;"><strong>Equipamento:</strong> ${os.equipment || 'N/A'} (Marca: ${os.brand || '-'} / Mod: ${os.model || '-'})</p>
-                    <p style="margin: 4px 0;"><strong>Tipo:</strong> ${os.serviceNature || ''} / ${os.serviceArea || ''}</p>
-                    <p style="margin: 4px 0;"><strong>Manutentor:</strong> ${os.technicianName || 'N/A'}</p>
+                    <h3 style="margin: 0 0 10px 0; color: #007BFF;">Cliente: ${escapeHtml(clientName)}</h3>
+                    <p style="margin: 4px 0;"><strong>Equipamento:</strong> ${escapeHtml(os.equipment || 'N/A')} (Marca: ${escapeHtml(os.brand || '-')} / Mod: ${escapeHtml(os.model || '-')})</p>
+                    <p style="margin: 4px 0;"><strong>Tipo:</strong> ${escapeHtml(os.serviceNature || '')} / ${escapeHtml(os.serviceArea || '')}</p>
+                    <p style="margin: 4px 0;"><strong>Manutentor:</strong> ${escapeHtml(os.technicianName || 'N/A')}</p>
                     <p style="margin: 4px 0; font-size: 13px; color: #666;">
-                        <strong>Início:</strong> ${dataInicio} | <strong>Fim:</strong> ${dataFim}
+                        <strong>Início:</strong> ${escapeHtml(dataInicio)} | <strong>Fim:</strong> ${escapeHtml(dataFim)}
                     </p>
                     <p style="margin: 4px 0; font-size: 13px; color: #444;">
-                        <strong>Horas:</strong> ${os.totalHoursText || os.totalHours || '0'}h (${horasValor}) | <strong>Mão de Obra:</strong> ${maoDeObra}
+                        <strong>Horas:</strong> ${escapeHtml(os.totalHoursText || os.totalHours || '0')}h (${escapeHtml(horasValor)}) | <strong>Mão de Obra:</strong> ${escapeHtml(maoDeObra)}
                     </p>
                     <p style="margin: 4px 0; font-size: 14px;">
-                        <strong>Valor Total:</strong> <span style="color: #28a745; font-weight: bold;">${os.totalValue || '0.00'}</span>
+                        <strong>Valor Total:</strong> <span style="color: #28a745; font-weight: bold;">${escapeHtml(os.totalValue || '0.00')}</span>
                     </p>
                     <div style="margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                        <span style="font-size: 12px; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">Assinaturas OK</span>
+                        <span style="font-size: 12px; background: ${assinaturaOk ? '#e6f4ea' : '#fef7e0'}; color: ${assinaturaOk ? '#137333' : '#b06000'}; padding: 4px 8px; border-radius: 4px;">
+                            ${assinaturaOk ? 'Assinaturas OK' : 'Assinatura Pendente'}
+                        </span>
+                        <button type="button" onclick="gerarLinkAssinatura('${os.id}')" style="background: #007bff; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 13px;">
+                            🔗 Link Assinatura
+                        </button>
                         <button type="button" onclick="gerarEPartilharPDF('${os.id}')" style="background: #28a745; color: white; border: none; padding: 8px 14px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;">
                             📄 Gerar Relatório Modelo RG
                         </button>
@@ -133,6 +235,8 @@ window.gerarEPartilharPDF = async function(osId) {
         }
 
         const clientInfo = clientsMap[os.clientId] || {};
+        const sigReq = signatureRequestsByOs[os.id];
+        const customerSignature = os.customerSignature || sigReq?.signatureBase64 || null;
         const { jsPDF } = window.jspdf;
         const docPDF = new jsPDF();
 
@@ -235,7 +339,7 @@ window.gerarEPartilharPDF = async function(osId) {
         docPDF.text("NOME CLIENTE / RESPONSÁVEL", 35, y + 20);
         docPDF.text("ASSINATURA TÉCNICO RESPONSÁVEL", 128, y + 20);
 
-        adicionarImagemSegura(docPDF, os.customerSignature, 30, y - 5, 50, 18);
+        adicionarImagemSegura(docPDF, customerSignature, 30, y - 5, 50, 18);
         adicionarImagemSegura(docPDF, os.technicianSignature, 130, y - 5, 50, 18);
 
         const pdfBlob = docPDF.output('blob');
@@ -275,7 +379,9 @@ btnFilter?.addEventListener('click', () => {
     loadHistory(start, end);
 });
 
-window.addEventListener('DOMContentLoaded', async () => {
+onAuthStateChanged(auth, async (user) => {
+    currentUser = user || null;
+    if (!currentUser) return;
     await carregarClientesMapa();
     await loadHistory();
 });
