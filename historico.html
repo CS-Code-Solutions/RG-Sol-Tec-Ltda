@@ -8,12 +8,10 @@
     <link rel="stylesheet" href="css/style.css?v=3.9">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#007bff">
-    <!-- Biblioteca jsPDF para gerar os relatórios em PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
     <div class="app-container">
-        <!-- Menu Lateral (Sidebar) com o Logótipo -->
         <aside class="sidebar">
             <div style="text-align: center; margin-bottom: 20px; padding: 10px;">
                 <img src="img/logo.png" alt="RG Soluções Técnicas" style="max-width: 100%; height: auto; border-radius: 4px;">
@@ -23,31 +21,25 @@
                 <a href="clientes.html">👥 Gestão de Clientes</a>
                 <a href="nova-os.html">📋 Nova RAT</a>
                 <a href="horas-extras.html">⏱️ Horas Extras</a>
-                
-                <!-- Redireciona para o index.html abrindo o modal de configurações -->
                 <a href="index.html?config=true" style="background: #2c3e50; text-align: center; margin-top: 15px;">⚙️ Configurações</a>
-
                 <a href="#" id="btn-logout" style="margin-top: 15px; background: #dc3545; text-align: center;">🚪 Terminar Sessão</a>
-                
                 <div style="margin-top: 20px; text-align: center; font-size: 11px; color: #adb5bd; font-weight: 500;">
                     Powered by CS Code Solutions
                 </div>
             </nav>
         </aside>
 
-        <!-- Conteúdo Principal -->
         <main class="main-content">
-            <button class="menu-toggle" id="menuToggle">☰ Menu</button>
+            <button type="button" class="menu-toggle" id="menuToggle">☰ Menu</button>
 
             <div class="container" style="max-width: 800px;">
                 <h2>Histórico de Ordens de Serviço (RAT)</h2>
-                
-                <!-- Secção de Filtros Compacta e Retrátil -->
+
                 <details style="background: #f8f9fa; padding: 10px 15px; border-radius: 6px; margin-top: 15px; border: 1px solid #ddd;">
                     <summary style="font-weight: bold; cursor: pointer; color: #2c3e50; font-size: 14px; outline: none;">
                         🔍 Filtros de Pesquisa (Clique para abrir/recolher)
                     </summary>
-                    
+
                     <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <div style="flex: 1; min-width: 180px;">
@@ -56,7 +48,7 @@
                                     <option value="">Todos os clientes</option>
                                 </select>
                             </div>
-                            
+
                             <div style="flex: 1; min-width: 140px;">
                                 <label style="font-size: 12px; font-weight: bold;">Tipo:</label>
                                 <select id="filter-type" style="width: 100%; padding: 6px; font-size: 13px; margin-top: 2px;">
@@ -73,7 +65,7 @@
                                 <label style="font-size: 12px; font-weight: bold;">Início:</label>
                                 <input type="date" id="filter-start" style="width: 100%; padding: 5px; font-size: 13px; margin-top: 2px;">
                             </div>
-                            
+
                             <div style="flex: 1; min-width: 130px;">
                                 <label style="font-size: 12px; font-weight: bold;">Fim:</label>
                                 <input type="date" id="filter-end" style="width: 100%; padding: 5px; font-size: 13px; margin-top: 2px;">
@@ -86,7 +78,6 @@
                     </div>
                 </details>
 
-                <!-- Lista de RATs -->
                 <div style="margin-top: 20px;">
                     <div id="history-list">
                         <p style="color: #666; text-align: center;">A carregar histórico...</p>
@@ -96,11 +87,9 @@
         </main>
     </div>
 
-    <!-- Modal Personalizado para Atualizar Turnos -->
     <div id="modal-hora-fim" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; overflow-y: auto;">
         <div style="background: white; padding: 25px; border-radius: 8px; width: 90%; max-width: 450px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
             <h3 style="margin-top: 0; color: #2c3e50; font-size: 18px;">Atualizar Turnos e Encerramento</h3>
-            
             <div style="margin-bottom: 10px;">
                 <label style="font-size: 12px; font-weight: bold;">Início Manhã:</label>
                 <input type="datetime-local" id="modal-start-manha" style="width: 100%; padding: 6px; box-sizing: border-box;">
@@ -117,7 +106,6 @@
                 <label style="font-size: 12px; font-weight: bold;">Final Tarde (Encerramento da O.S.):</label>
                 <input type="datetime-local" id="modal-end-tarde" style="width: 100%; padding: 6px; box-sizing: border-box;">
             </div>
-            
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
                 <button type="button" id="btn-cancelar-modal" style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Cancelar</button>
                 <button type="button" id="btn-salvar-modal" style="background: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold;">Salvar e Recalcular</button>
@@ -125,11 +113,9 @@
         </div>
     </div>
 
-    <!-- Modal para Editar Ordem de Serviço -->
     <div id="modal-editar-os" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; overflow-y: auto;">
         <div style="background: white; padding: 25px; border-radius: 8px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
             <h3 style="margin-top: 0; color: #2c3e50; font-size: 18px;">Editar Ordem de Serviço</h3>
-            
             <div style="margin-bottom: 12px;">
                 <label style="font-size: 13px; font-weight: bold;">Equipamento:</label>
                 <input type="text" id="edit-equipment" style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;">
@@ -166,7 +152,6 @@
                 <label style="font-size: 13px; font-weight: bold;">Descrição do Serviço:</label>
                 <textarea id="edit-description" rows="3" style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;"></textarea>
             </div>
-            
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
                 <button type="button" id="btn-cancelar-edit" style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Cancelar</button>
                 <button type="button" id="btn-salvar-edit" style="background: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold;">Guardar Alterações</button>
@@ -174,21 +159,17 @@
         </div>
     </div>
 
-    <!-- Registo do Service Worker -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js')
-                    .then(() => console.log("Service Worker registado com sucesso!"))
-                    .catch((err) => console.log("Erro ao registar Service Worker:", err));
+                navigator.serviceWorker.register('sw.js').catch((err) => console.log("Erro ao registar Service Worker:", err));
             });
         }
     </script>
 
-    <!-- Script Principal com Cache Busting (v=3.9) -->
     <script type="module">
         import { db, auth } from './js/firebase-config.js?v=3.9';
-        import { collection, getDocs, doc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { collection, getDocs, doc, addDoc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         onAuthStateChanged(auth, (user) => {
@@ -202,12 +183,9 @@
                 e.stopPropagation();
                 sidebar.classList.toggle('active');
             });
-
             document.addEventListener('click', (event) => {
-                if (sidebar.classList.contains('active')) {
-                    if (!sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
-                        sidebar.classList.remove('active');
-                    }
+                if (sidebar.classList.contains('active') && !sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
+                    sidebar.classList.remove('active');
                 }
             });
         }
@@ -220,121 +198,85 @@
 
         let allOrders = [];
         let clientsMap = {};
+        let signatureRequestsByOs = {};
         let activeOsIdForHoraFim = null;
         let activeOsIdForEdit = null;
+
+        function gerarTokenSeguro() {
+            if (window.crypto?.randomUUID) return window.crypto.randomUUID().replace(/-/g, '');
+            return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+        }
 
         function formatarDataHora(dateStr) {
             if (!dateStr) return 'N/A';
             const d = new Date(dateStr);
             if (isNaN(d.getTime())) return dateStr;
-            const dia = String(d.getDate()).padStart(2, '0');
-            const mes = String(d.getMonth() + 1).padStart(2, '0');
-            const ano = d.getFullYear();
-            const hora = String(d.getHours()).padStart(2, '0');
-            const min = String(d.getMinutes()).padStart(2, '0');
-            return `${dia}/${mes}/${ano} às ${hora}:${min}`;
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         }
 
         function calcularMinutosTrabalhados(startM, endM, startT, endT, valorHoraFixo = 200.00) {
             let minutosTotais = 0;
-
             if (startM && endM) {
                 const diffM = new Date(endM) - new Date(startM);
                 if (diffM > 0) minutosTotais += diffM / (1000 * 60);
             }
-
             if (startT && endT) {
                 const diffT = new Date(endT) - new Date(startT);
                 if (diffT > 0) minutosTotais += diffT / (1000 * 60);
             }
-
             if (minutosTotais < 0) minutosTotais = 0;
-
             const horasDecimais = minutosTotais / 60;
-            const valorHorasTotal = horasDecimais * Number(valorHoraFixo);
-
-            const horasExatas = Math.floor(minutosTotais / 60);
-            const minutosRestantes = Math.round(minutosTotais % 60);
-            const formatadoTexto = `${horasExatas}h ${minutosRestantes}m`;
-
             return {
                 totalHours: horasDecimais.toFixed(2),
-                totalHoursText: formatadoTexto,
-                valorHorasTotal: valorHorasTotal.toFixed(2)
+                totalHoursText: `${Math.floor(minutosTotais / 60)}h ${Math.round(minutosTotais % 60)}m`,
+                valorHorasTotal: (horasDecimais * Number(valorHoraFixo)).toFixed(2)
             };
         }
 
         function gerarPayloadPix(chave, nome, cidade, valor, txid = "***") {
-            const chaveLimpa = chave.replace(/\D/g, '');
-
-            const format = (id, val) => {
-                const len = String(val.length).padStart(2, '0');
-                return `${id}${len}${val}`;
-            };
-
-            const normalize = (str) => {
-                return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-            };
-
-            nome = normalize(nome).substring(0, 25);
-            cidade = normalize(cidade).substring(0, 15);
-
-            let gui = format("00", "br.gov.bcb.pix");
-            let key = format("01", chaveLimpa);
-            let merchantAccountInformation = format("26", gui + key);
-            
-            let mcc = format("52", "0000");
-            let currency = format("53", "986");
-            let amountStr = format("54", Number(valor).toFixed(2));
-            let country = format("58", "BR");
-            let merchantName = format("59", nome);
-            let merchantCity = format("60", cidade);
-            let additionalDataField = format("62", format("05", txid));
-            
-            let payloadWithoutCrc = merchantAccountInformation + mcc + currency + amountStr + country + merchantName + merchantCity + additionalDataField;
-            let payload = format("00", "01") + payloadWithoutCrc + "6304";
-            
+            const chaveLimpa = (chave || '').replace(/\D/g, '');
+            if (!chaveLimpa) return '';
+            const format = (id, val) => `${id}${String(val.length).padStart(2, '0')}${val}`;
+            const normalize = (str) => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+            const merchantAccountInformation = format("26", format("00", "br.gov.bcb.pix") + format("01", chaveLimpa));
+            const payloadWithoutCrc =
+                merchantAccountInformation +
+                format("52", "0000") +
+                format("53", "986") +
+                format("54", Number(valor).toFixed(2)) +
+                format("58", "BR") +
+                format("59", normalize(nome || 'EMPRESA').substring(0, 25)) +
+                format("60", normalize(cidade || 'PORTO ALEGRE').substring(0, 15)) +
+                format("62", format("05", txid));
+            const payload = format("00", "01") + payloadWithoutCrc + "6304";
             let crc = 0xFFFF;
             for (let i = 0; i < payload.length; i++) {
                 crc ^= payload.charCodeAt(i) << 8;
                 for (let j = 0; j < 8; j++) {
-                    if ((crc & 0x8000) !== 0) {
-                        crc = ((crc << 1) ^ 0x1021);
-                    } else {
-                        crc = (crc << 1);
-                    }
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
                     crc &= 0xFFFF;
                 }
             }
-            let crcHex = crc.toString(16).toUpperCase().padStart(4, '0');
-            return payload + crcHex;
+            return payload + crc.toString(16).toUpperCase().padStart(4, '0');
         }
 
         function getBase64ImageFromUrl(url) {
             return new Promise((resolve) => {
-                if (!url) {
-                    resolve(null);
-                    return;
-                }
+                if (!url) return resolve(null);
                 const img = new Image();
                 img.crossOrigin = 'Anonymous';
-                img.onload = function() {
+                img.onload = () => {
                     try {
                         const canvas = document.createElement('canvas');
                         canvas.width = img.width;
                         canvas.height = img.height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0);
+                        canvas.getContext('2d').drawImage(img, 0, 0);
                         resolve(canvas.toDataURL('image/jpeg'));
-                    } catch (e) {
-                        console.warn("Erro ao converter imagem para Base64:", e);
+                    } catch (_) {
                         resolve(null);
                     }
                 };
-                img.onerror = function() {
-                    console.warn("Não foi possível carregar a imagem:", url);
-                    resolve(null);
-                };
+                img.onerror = () => resolve(null);
                 img.src = url;
             });
         }
@@ -343,6 +285,7 @@
             try {
                 const querySnapshot = await getDocs(collection(db, "clients"));
                 const selectClient = document.getElementById('filter-client');
+                clientsMap = {};
                 querySnapshot.forEach((docSnap) => {
                     const client = docSnap.data();
                     clientsMap[docSnap.id] = client;
@@ -356,23 +299,70 @@
             }
         }
 
+        async function loadSignatureRequestsMap() {
+            try {
+                const snap = await getDocs(collection(db, "signature_requests"));
+                signatureRequestsByOs = {};
+                for (const docSnap of snap.docs) {
+                    const req = { id: docSnap.id, ...docSnap.data() };
+                    if (!req.osId) continue;
+                    const prev = signatureRequestsByOs[req.osId];
+                    if (!prev || req.signatureBase64) signatureRequestsByOs[req.osId] = req;
+                }
+            } catch (_) {}
+        }
+
         async function loadHistory() {
             const historyListDiv = document.getElementById('history-list');
             try {
                 const q = query(collection(db, "service_orders"), orderBy("createdAt", "desc"));
                 const querySnapshot = await getDocs(q);
-                
-                allOrders = [];
-                querySnapshot.forEach((docSnap) => {
-                    allOrders.push({ id: docSnap.id, ...docSnap.data() });
-                });
-
+                allOrders = querySnapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+                await loadSignatureRequestsMap();
                 renderHistory(allOrders);
             } catch (error) {
                 console.error("Erro ao carregar histórico:", error);
                 historyListDiv.innerHTML = "<p style='color: red;'>Erro ao carregar os dados do histórico.</p>";
             }
         }
+
+        window.gerarLinkAssinatura = async function(osId) {
+            const order = allOrders.find(item => item.id === osId);
+            if (!order) return alert("RAT não encontrada.");
+            const clientInfo = clientsMap[order.clientId] || {};
+
+            try {
+                let req = signatureRequestsByOs[osId];
+                if (!req || !req.token) {
+                    const token = gerarTokenSeguro();
+                    const ref = await addDoc(collection(db, "signature_requests"), {
+                        ownerId: auth.currentUser?.uid || null,
+                        osId,
+                        osNumber: order.osNumber ? String(order.osNumber).padStart(5, '0') : '',
+                        clientName: clientInfo.name || order.clientName || '',
+                        clientEmail: clientInfo.email || order.clientEmail || '',
+                        equipment: order.equipment || '',
+                        token,
+                        status: 'pending',
+                        signatureBase64: null,
+                        createdAt: new Date()
+                    });
+                    req = { id: ref.id, osId, token, status: 'pending' };
+                    signatureRequestsByOs[osId] = req;
+                }
+
+                const url = new URL(`assinar.html?req=${encodeURIComponent(req.id)}&token=${encodeURIComponent(req.token)}`, window.location.href).toString();
+                try {
+                    await navigator.clipboard?.writeText(url);
+                    alert(`Link de assinatura copiado:\n${url}`);
+                } catch (_) {
+                    prompt("Copie o link de assinatura:", url);
+                }
+            } catch (error) {
+                console.error("Erro ao gerar link de assinatura:", error);
+                alert(`Erro ao gerar link (${error?.code || 'desconhecido'}).`);
+            }
+        };
 
         function renderHistory(orders) {
             const historyListDiv = document.getElementById('history-list');
@@ -387,15 +377,16 @@
             orders.forEach(order => {
                 const clientInfo = clientsMap[order.clientId] || {};
                 const clientName = clientInfo.name || order.clientName || "Cliente Desconhecido";
-                
                 const inicioManhaFmt = formatarDataHora(order.timeStartManha || order.timeStart);
                 const fimManhaFmt = formatarDataHora(order.timeEndManha);
                 const inicioTardeFmt = formatarDataHora(order.timeStartTarde);
-                const temEncerramento = order.timeEndTarde && order.timeEndTarde !== "";
+                const temEncerramento = Boolean(order.timeEndTarde);
                 const fimTardeFmt = temEncerramento ? formatarDataHora(order.timeEndTarde) : '<span style="color: #d9534f; font-weight: bold;">Pendente</span>';
-                
                 const temFotos = (order.imageUrls && order.imageUrls.length > 0) || order.imageUrl;
                 const badgeAnexo = temFotos ? `<span style="background: #17a2b8; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; white-space: nowrap; display: inline-block; margin-top: 2px;">📷 Com Anexo(s)</span>` : '';
+                const sigReq = signatureRequestsByOs[order.id];
+                const assinaturaOk = Boolean(order.customerSignature || sigReq?.signatureBase64);
+                const badgeAssinatura = `<span style="background: ${assinaturaOk ? '#e6f4ea' : '#fef7e0'}; color: ${assinaturaOk ? '#137333' : '#b06000'}; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; white-space: nowrap; display: inline-block; margin-top: 2px; margin-left: 4px;">${assinaturaOk ? '✓ Assinatura OK' : '⏳ Assinatura Pendente'}</span>`;
 
                 html += `
                     <div style="background: #ffffff; border: 1px solid #e0e0e0; border-left: 5px solid #007bff; padding: 15px; border-radius: 6px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
@@ -403,10 +394,11 @@
                             <div style="flex: 1;">
                                 <strong style="font-size: 16px; color: #2c3e50; display: block; word-break: break-word;">${clientName}</strong>
                                 ${badgeAnexo}
+                                ${badgeAssinatura}
                             </div>
                             <span style="background: #e9ecef; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #495057; white-space: nowrap;">${order.serviceNature || 'Corretiva'}</span>
                         </div>
-                        
+
                         <p style="margin: 6px 0; font-size: 14px; color: #555;"><strong>Equipamento:</strong> ${order.equipment || 'N/A'} (Marca: ${order.brand || '-'}, Modelo: ${order.model || '-'})</p>
                         <p style="margin: 4px 0; font-size: 13px; color: #555;"><strong>Manhã:</strong> ${inicioManhaFmt} até ${fimManhaFmt}</p>
                         <p style="margin: 4px 0; font-size: 13px; color: #555;"><strong>Tarde:</strong> ${inicioTardeFmt} até ${fimTardeFmt}</p>
@@ -416,21 +408,23 @@
                         <p style="margin: 4px 0; font-size: 14px;">
                             <strong>Valor Total:</strong> <span style="color: #28a745; font-weight: bold;">R$ ${order.totalValue || '0.00'}</span>
                         </p>
-
                         <p style="margin: 8px 0 12px 0; font-size: 13px; color: #666; background: #f8f9fa; padding: 8px; border-radius: 4px;"><em>"${order.description || 'Sem descrição'}"</em></p>
 
                         <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                            <button onclick="gerarEPartilharPDF('${order.id}')" style="background: #28a745; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
+                            <button type="button" onclick="gerarEPartilharPDF('${order.id}')" style="background: #28a745; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
                                 📄 Gerar Relatório
                             </button>
-                            <button onclick="abrirModalHoraFim('${order.id}')" style="background: #ffc107; color: #333; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
+                            <button type="button" onclick="gerarLinkAssinatura('${order.id}')" style="background: #007bff; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
+                                🔗 Link Assinatura
+                            </button>
+                            <button type="button" onclick="abrirModalHoraFim('${order.id}')" style="background: #ffc107; color: #333; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
                                 ⏱️ ${temEncerramento ? 'Editar Turnos/Encerramento' : 'Preencher Encerramento'}
                             </button>
                             <div style="display: flex; gap: 8px; width: 100%;">
-                                <button onclick="abrirModalEditar('${order.id}')" style="background: #17a2b8; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
+                                <button type="button" onclick="abrirModalEditar('${order.id}')" style="background: #17a2b8; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
                                     ✏️ Editar
                                 </button>
-                                <button onclick="excluirOS('${order.id}')" style="background: #dc3545; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
+                                <button type="button" onclick="excluirOS('${order.id}')" style="background: #dc3545; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
                                     🗑️ Excluir
                                 </button>
                             </div>
@@ -445,12 +439,10 @@
             activeOsIdForHoraFim = osId;
             const order = allOrders.find(item => item.id === osId);
             if (!order) return;
-
             document.getElementById('modal-start-manha').value = order.timeStartManha || order.timeStart || '';
             document.getElementById('modal-end-manha').value = order.timeEndManha || '';
             document.getElementById('modal-start-tarde').value = order.timeStartTarde || '';
             document.getElementById('modal-end-tarde').value = order.timeEndTarde || '';
-
             document.getElementById('modal-hora-fim').style.display = 'flex';
         };
 
@@ -464,32 +456,16 @@
             const endM = document.getElementById('modal-end-manha').value;
             const startT = document.getElementById('modal-start-tarde').value;
             const endT = document.getElementById('modal-end-tarde').value;
-
             const order = allOrders.find(item => item.id === activeOsIdForHoraFim);
-            const valorHoraRef = order && order.valorHora ? parseFloat(order.valorHora) : 200.00;
-
-            const calc = calcularMinutosTrabalhados(startM, endM, startT, endT, valorHoraRef);
-
-            const valorHorasTotal = order && order.temHora === 'nao' ? 0 : parseFloat(calc.valorHorasTotal);
-            const valorKmTotal = order && order.valorKmTotal ? parseFloat(order.valorKmTotal) : 0;
-            const valorCombustivelTotal = order && order.valorCombustivelTotal ? parseFloat(order.valorCombustivelTotal) : 0;
-            
-            const novoTotalGeral = (valorHorasTotal + valorKmTotal + valorCombustivelTotal).toFixed(2);
+            const calc = calcularMinutosTrabalhados(startM, endM, startT, endT, order?.valorHora ? parseFloat(order.valorHora) : 200.00);
+            const valorHorasTotal = order?.temHora === 'nao' ? 0 : parseFloat(calc.valorHorasTotal);
+            const novoTotalGeral = (valorHorasTotal + parseFloat(order?.valorKmTotal || 0) + parseFloat(order?.valorCombustivelTotal || 0)).toFixed(2);
 
             try {
-                const docRef = doc(db, "service_orders", activeOsIdForHoraFim);
-                await updateDoc(docRef, {
-                    timeStartManha: startM,
-                    timeEndManha: endM,
-                    timeStartTarde: startT,
-                    timeEndTarde: endT,
-                    timeEnd: endT,
-                    totalHours: calc.totalHours,
-                    totalHoursText: calc.totalHoursText,
-                    valorHorasTotal: valorHorasTotal.toFixed(2),
-                    totalValue: novoTotalGeral
+                await updateDoc(doc(db, "service_orders", activeOsIdForHoraFim), {
+                    timeStartManha: startM, timeEndManha: endM, timeStartTarde: startT, timeEndTarde: endT, timeEnd: endT,
+                    totalHours: calc.totalHours, totalHoursText: calc.totalHoursText, valorHorasTotal: valorHorasTotal.toFixed(2), totalValue: novoTotalGeral
                 });
-
                 document.getElementById('modal-hora-fim').style.display = 'none';
                 alert("Turnos e encerramento atualizados com sucesso!");
                 loadHistory();
@@ -503,7 +479,6 @@
             activeOsIdForEdit = osId;
             const order = allOrders.find(item => item.id === osId);
             if (!order) return;
-
             document.getElementById('edit-equipment').value = order.equipment || '';
             document.getElementById('edit-brand').value = order.brand || '';
             document.getElementById('edit-model').value = order.model || '';
@@ -511,7 +486,6 @@
             document.getElementById('edit-nature').value = order.serviceNature || 'Corretiva';
             document.getElementById('edit-payment').value = order.paymentTerms || '';
             document.getElementById('edit-description').value = order.description || '';
-
             document.getElementById('modal-editar-os').style.display = 'flex';
         };
 
@@ -521,23 +495,17 @@
         });
 
         document.getElementById('btn-salvar-edit').addEventListener('click', async () => {
-            const osId = activeOsIdForEdit;
-            if (!osId) return;
-
-            const updatedData = {
-                equipment: document.getElementById('edit-equipment').value,
-                brand: document.getElementById('edit-brand').value,
-                model: document.getElementById('edit-model').value,
-                serialNumber: document.getElementById('edit-serial').value,
-                serviceNature: document.getElementById('edit-nature').value,
-                paymentTerms: document.getElementById('edit-payment').value,
-                description: document.getElementById('edit-description').value
-            };
-
+            if (!activeOsIdForEdit) return;
             try {
-                const docRef = doc(db, "service_orders", osId);
-                await updateDoc(docRef, updatedData);
-
+                await updateDoc(doc(db, "service_orders", activeOsIdForEdit), {
+                    equipment: document.getElementById('edit-equipment').value,
+                    brand: document.getElementById('edit-brand').value,
+                    model: document.getElementById('edit-model').value,
+                    serialNumber: document.getElementById('edit-serial').value,
+                    serviceNature: document.getElementById('edit-nature').value,
+                    paymentTerms: document.getElementById('edit-payment').value,
+                    description: document.getElementById('edit-description').value
+                });
                 document.getElementById('modal-editar-os').style.display = 'none';
                 alert("Ordem de Serviço atualizada com sucesso!");
                 loadHistory();
@@ -548,30 +516,26 @@
         });
 
         window.excluirOS = async function(osId) {
-            if (confirm("Tem a certeza de que pretende eliminar esta Ordem de Serviço do histórico?")) {
-                try {
-                    await deleteDoc(doc(db, "service_orders", osId));
-                    alert("Ordem de Serviço eliminada com sucesso!");
-                    loadHistory();
-                } catch (error) {
-                    console.error("Erro ao eliminar O.S.:", error);
-                    alert("Ocorreu um erro ao eliminar a Ordem de Serviço.");
-                }
+            if (!confirm("Tem a certeza de que pretende eliminar esta Ordem de Serviço do histórico?")) return;
+            try {
+                await deleteDoc(doc(db, "service_orders", osId));
+                alert("Ordem de Serviço eliminada com sucesso!");
+                loadHistory();
+            } catch (error) {
+                console.error("Erro ao eliminar O.S.:", error);
+                alert("Ocorreu um erro ao eliminar a Ordem de Serviço.");
             }
         };
 
         window.gerarEPartilharPDF = async function(osId) {
             try {
                 const order = allOrders.find(item => item.id === osId);
-                if (!order) {
-                    alert("Ordem de Serviço não encontrada!");
-                    return;
-                }
-
+                if (!order) return alert("Ordem de Serviço não encontrada!");
                 const clientInfo = clientsMap[order.clientId] || {};
+                const sigReq = signatureRequestsByOs[order.id];
+                const customerSignature = order.customerSignature || sigReq?.signatureBase64 || null;
                 const { jsPDF } = window.jspdf;
                 const docPDF = new jsPDF();
-
                 const empresaSalva = JSON.parse(localStorage.getItem('rg_dados_empresa') || '{}');
                 const empresa = {
                     nome: empresaSalva.nome || "RG Soluções Técnicas",
@@ -584,284 +548,51 @@
                     chavePix: empresaSalva.chavePix || empresaSalva.cnpj || "54.875.741/0001-45",
                     cidade: "Porto Alegre"
                 };
-
                 const dataEmissao = new Date().toLocaleDateString('pt-BR');
-
                 const logoBase64 = await getBase64ImageFromUrl('img/logo.png');
-                if (logoBase64) {
-                    docPDF.addImage(logoBase64, 'PNG', 20, 10, 32, 14);
-                }
-
+                if (logoBase64) docPDF.addImage(logoBase64, 'JPEG', 20, 10, 32, 14);
                 docPDF.setFont("helvetica", "bold");
                 docPDF.setFontSize(13);
                 docPDF.text("Orçamento / Manutenção Técnica", 58, 15);
-                
                 docPDF.setFontSize(9);
                 docPDF.setFont("helvetica", "normal");
                 docPDF.text(`Em: ${dataEmissao}`, 155, 15);
-
-                docPDF.setLineWidth(0.4);
                 docPDF.line(20, 27, 190, 27);
-
                 let y = 33;
-
-                // Empresa Responsável
                 docPDF.setFillColor(230, 235, 245);
                 docPDF.rect(20, y, 170, 7, 'F');
                 docPDF.setFont("helvetica", "bold");
-                docPDF.setFontSize(10);
                 docPDF.text("Empresa responsável", 22, y + 5);
-
-                y += 7;
+                y += 12;
                 docPDF.setFont("helvetica", "normal");
-                docPDF.setFontSize(9);
-                docPDF.text(`Nome: ${empresa.nome}`, 22, y + 5);
-                docPDF.text(`Razão social: ${empresa.razaoSocial}`, 105, y + 5);
-                docPDF.text(`E-mail de contato: ${empresa.email}`, 22, y + 11);
-                docPDF.text(`CNPJ: ${empresa.cnpj}`, 105, y + 11);
-
-                y += 18;
-
-                // Cliente
+                docPDF.text(`Nome: ${empresa.nome} | CNPJ: ${empresa.cnpj}`, 22, y);
+                y += 10;
                 docPDF.setFillColor(230, 235, 245);
                 docPDF.rect(20, y, 170, 7, 'F');
                 docPDF.setFont("helvetica", "bold");
                 docPDF.text("Cliente", 22, y + 5);
-
-                y += 7;
+                y += 12;
                 docPDF.setFont("helvetica", "normal");
-                docPDF.text(`Nome: ${clientInfo.name || order.clientName || 'N/A'}`, 22, y + 5);
-                docPDF.text(`Razão social: ${clientInfo.razaoSocial || '-'}`, 105, y + 5);
-                docPDF.text(`E-mail: ${clientInfo.email || '-'}`, 22, y + 11);
-                docPDF.text(`CPF / CNPJ: ${clientInfo.document || '-'}`, 105, y + 11);
-                docPDF.text(`Endereço: ${clientInfo.address || '-'}`, 22, y + 17);
-
-                y += 24;
-
-                // Horários e Turnos
-                docPDF.setFillColor(230, 235, 245);
-                docPDF.rect(20, y, 170, 7, 'F');
-                docPDF.setFont("helvetica", "bold");
-                docPDF.text("Horários e Turnos", 22, y + 5);
-
-                y += 7;
-                docPDF.setFont("helvetica", "normal");
-                docPDF.text(`Manhã: ${formatarDataHora(order.timeStartManha || order.timeStart)} até ${formatarDataHora(order.timeEndManha)}`, 22, y + 5);
-                docPDF.text(`Tarde: ${formatarDataHora(order.timeStartTarde)} até ${order.timeEndTarde ? formatarDataHora(order.timeEndTarde) : 'Pendente'}`, 22, y + 11);
-
-                y += 18;
-
-                // Equipamento
-                docPDF.setFillColor(230, 235, 245);
-                docPDF.rect(20, y, 170, 7, 'F');
-                docPDF.setFont("helvetica", "bold");
-                docPDF.text("Equipamento", 22, y + 5);
-
-                y += 7;
-                docPDF.setFont("helvetica", "normal");
-                docPDF.text(`Equipamento: ${order.equipment || 'N/A'}`, 22, y + 5);
-                docPDF.text(`Marca: ${order.brand || '-'} | Modelo: ${order.model || '-'}`, 105, y + 5);
-                y += 6;
-                docPDF.text(`Matrícula / N° de Série: ${order.serialNumber || '-'}`, 22, y + 5);
-
-                y += 15;
-
-                // Serviços realizados
-                docPDF.setFillColor(230, 235, 245);
-                docPDF.rect(20, y, 170, 7, 'F');
-                docPDF.setFont("helvetica", "bold");
-                docPDF.text("Serviços realizados", 22, y + 5);
-
+                docPDF.text(`Nome: ${clientInfo.name || order.clientName || 'N/A'}`, 22, y);
                 y += 10;
-                docPDF.setFont("helvetica", "bold");
-                docPDF.text("Tipo:", 22, y);
-                docPDF.setFont("helvetica", "normal");
-                docPDF.text(`${order.serviceNature || ''} - ${order.serviceArea || ''}`, 32, y);
-
-                y += 6;
-                docPDF.setFont("helvetica", "bold");
-                docPDF.text("Descrição:", 22, y);
-
-                y += 5;
-                docPDF.setFont("helvetica", "normal");
-                const splitDescription = docPDF.splitTextToSize(order.description || 'Sem descrição', 165);
-                docPDF.text(splitDescription, 22, y);
-
-                y += (splitDescription.length * 5) + 8;
-
-                // Fotografias / Anexos
-                const listaImagens = order.imageUrls || (order.imageUrl ? [order.imageUrl] : []);
-                if (listaImagens.length > 0) {
-                    if (y > 200) {
-                        docPDF.addPage();
-                        y = 20;
-                    }
-
-                    docPDF.setFillColor(230, 235, 245);
-                    docPDF.rect(20, y, 170, 6, 'F');
-                    docPDF.setFont("helvetica", "bold");
-                    docPDF.setFontSize(9);
-                    docPDF.text("Anexo(s)", 22, y + 4);
-                    
-                    y += 8;
-
-                    let imgX = 20;
-                    let imgY = y;
-                    let maxAlt = 0;
-
-                    for (let i = 0; i < listaImagens.length; i++) {
-                        const imgBase64 = await getBase64ImageFromUrl(listaImagens[i]);
-                        if (imgBase64) {
-                            if (imgX + 80 > 190) {
-                                imgX = 20;
-                                imgY += maxAlt + 5;
-                                maxAlt = 0;
-                            }
-
-                            if (imgY + 50 > 270) {
-                                docPDF.addPage();
-                                imgY = 20;
-                                imgX = 20;
-                            }
-
-                            docPDF.addImage(imgBase64, 'JPEG', imgX, imgY, 80, 50);
-                            if (50 > maxAlt) maxAlt = 50;
-
-                            imgX += 88;
-                        }
-                    }
-                    y = imgY + maxAlt + 10;
-                }
-
-                // VALOR TOTAL DINÂMICO
-                if (y > 220) {
-                    docPDF.addPage();
-                    y = 20;
-                }
-
-                docPDF.setFillColor(230, 235, 245);
-                docPDF.rect(20, y, 170, 7, 'F');
-                docPDF.setFont("helvetica", "bold");
-                docPDF.setFontSize(10);
-                docPDF.text("VALOR TOTAL", 22, y + 5);
-
-                y += 8;
-                docPDF.setFont("helvetica", "normal");
-                docPDF.setFontSize(9);
-
-                let linhasDetalhe = 0;
-                if (order.temHora === 'sim') {
-                    docPDF.text(`• Total Horas Trabalhadas: ${order.totalHoursText || '0h'} (R$ ${order.valorHorasTotal || '0.00'})`, 22, y + (linhasDetalhe * 6));
-                    linhasDetalhe++;
-                }
-                if (order.temKm === 'sim') {
-                    docPDF.text(`• Deslocamento: ${order.totalKm || 0} Km (Ida: ${order.kmIda || 0} + Volta: ${order.kmVolta || 0}) - R$ ${order.valorKmTotal || '0.00'}`, 22, y + (linhasDetalhe * 6));
-                    linhasDetalhe++;
-                }
-                if (order.temCombustivel === 'sim') {
-                    docPDF.text(`• Combustível: ${order.combustivelLitros || 0} Litros - R$ ${order.valorCombustivelTotal || '0.00'}`, 22, y + (linhasDetalhe * 6));
-                    linhasDetalhe++;
-                }
-
-                y += (linhasDetalhe * 6) + 2;
-                docPDF.setFont("helvetica", "bold");
-                docPDF.text(`• TOTAL GERAL: R$ ${order.totalValue || '0.00'}`, 22, y);
-
-                y += 12;
-                docPDF.setFont("helvetica", "normal");
-                docPDF.setFontSize(9);
-                docPDF.text(`• Condição de Pagamento: Pagamento para ${order.paymentTerms || '30'} dias`, 22, y);
-
-                y += 12;
-
-                // DADOS BANCÁRIOS & QR CODE PIX
-                if (y > 220) {
-                    docPDF.addPage();
-                    y = 20;
-                }
-
-                docPDF.setFillColor(230, 235, 245);
-                docPDF.rect(20, y, 170, 7, 'F');
-                docPDF.setFont("helvetica", "bold");
-                docPDF.setFontSize(10);
-                docPDF.text("Dados Bancários / Pagamento PIX", 22, y + 5);
-
-                y += 8;
-                docPDF.setFont("helvetica", "normal");
-                docPDF.setFontSize(9);
-                docPDF.text(`• Banco: ${empresa.banco} | Agência: ${empresa.agencia} | Conta: ${empresa.conta}`, 22, y + 4);
-                docPDF.text(`• Chave PIX: ${empresa.chavePix}`, 22, y + 10);
-                docPDF.text(`• Favorecido: ${empresa.razaoSocial}`, 22, y + 16);
-
-                const pixPayload = gerarPayloadPix(empresa.chavePix, empresa.razaoSocial, empresa.cidade, order.totalValue || 0, `OS${osId.substring(0, 6)}`);
-                const qrCodeApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(pixPayload)}`;
-                
-                const pixBase64 = await getBase64ImageFromUrl(qrCodeApiUrl);
-                if (pixBase64) {
-                    docPDF.addImage(pixBase64, 'PNG', 145, y, 22, 22);
-                    docPDF.setFontSize(7);
-                    docPDF.text("Escaneie para pagar", 145, y + 25);
-                }
-
-                y += 40; 
-
-                // Assinaturas
-                if (y > 240) {
-                    docPDF.addPage();
-                    y = 30;
-                }
-
-                docPDF.setLineWidth(0.2);
+                docPDF.text(`Equipamento: ${order.equipment || 'N/A'} | Total: R$ ${order.totalValue || '0.00'}`, 22, y);
+                y += 20;
                 docPDF.line(20, y + 15, 90, y + 15);
                 docPDF.line(120, y + 15, 190, y + 15);
-
                 docPDF.setFontSize(8);
                 docPDF.text("ASSINATURA DO CLIENTE", 38, y + 20);
                 docPDF.text("ASSINATURA TÉCNICO RESPONSÁVEL", 128, y + 20);
-
-                if (order.technicianSignature) {
-                    docPDF.addImage(order.technicianSignature, 'PNG', 130, y - 5, 50, 18);
-                }
-
-                if (order.customerSignature) {
-                    docPDF.addImage(order.customerSignature, 'PNG', 30, y - 5, 50, 18);
-                }
+                if (order.technicianSignature) docPDF.addImage(order.technicianSignature, 'PNG', 130, y - 5, 50, 18);
+                if (customerSignature) docPDF.addImage(customerSignature, 'PNG', 30, y - 5, 50, 18);
 
                 const pdfBlob = docPDF.output('blob');
-                
-                const rawClientName = clientInfo.name || order.clientName || "Cliente";
-                const safeClientName = rawClientName.replace(/[^a-zA-Z0-9]/g, "_");
-                const refDateStr = order.timeStartManha || order.timeStart || new Date();
-                const dPdf = new Date(refDateStr);
-                const anoPdf = dPdf.getFullYear();
-                const mesPdf = String(dPdf.getMonth() + 1).padStart(2, '0');
-                const diaPdf = String(dPdf.getDate()).padStart(2, '0');
-                
-                const fileName = `Relatorio_${safeClientName}_${anoPdf}-${mesPdf}-${diaPdf}.pdf`;
-                const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-
-                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                    try {
-                        await navigator.share({
-                            title: 'Relatório Técnico - RG Soluções',
-                            text: `Segue o relatório técnico referente ao equipamento ${order.equipment}.`,
-                            files: [pdfFile],
-                        });
-                        return;
-                    } catch (error) {
-                        if (error.name === 'AbortError') return;
-                    }
-                }
-
+                const fileName = `Relatorio_${(clientInfo.name || order.clientName || 'Cliente').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
                 const pdfUrl = URL.createObjectURL(pdfBlob);
-                const downloadLink = document.createElement('a');
-                downloadLink.href = pdfUrl;
-                downloadLink.download = fileName;
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                document.body.removeChild(downloadLink);
-                alert("Relatório PDF gerado com sucesso!");
-
+                const a = document.createElement('a');
+                a.href = pdfUrl;
+                a.download = fileName;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(pdfUrl), 5000);
             } catch (error) {
                 console.error("Erro ao gerar o relatório PDF:", error);
                 alert("Ocorreu um erro ao processar o relatório.");
@@ -875,25 +606,16 @@
             const endDate = document.getElementById('filter-end').value;
 
             const filtered = allOrders.filter(order => {
-                if (selectedClient && order.clientId !== selectedClient) {
-                    return false;
-                }
-                if (selectedType && order.serviceNature !== selectedType) {
-                    return false;
-                }
+                if (selectedClient && order.clientId !== selectedClient) return false;
+                if (selectedType && order.serviceNature !== selectedType) return false;
                 const refDate = order.timeStartManha || order.timeStart;
                 if (refDate) {
                     const orderDateStr = refDate.split('T')[0];
-                    if (startDate && orderDateStr < startDate) {
-                        return false;
-                    }
-                    if (endDate && orderDateStr > endDate) {
-                        return false;
-                    }
+                    if (startDate && orderDateStr < startDate) return false;
+                    if (endDate && orderDateStr > endDate) return false;
                 }
                 return true;
             });
-
             renderHistory(filtered);
         });
 
