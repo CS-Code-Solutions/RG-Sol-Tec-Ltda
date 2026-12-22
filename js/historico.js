@@ -3,7 +3,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/fi
 import { collection, getDocs, query, where, addDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const historyListDiv = document.getElementById('history-list');
-const btnFilter = document.getElementById('btn-filter');
+const btnFilter = document.getElementById('btn-filter') || document.getElementById('apply-filters');
 
 let currentUser = null;
 let allOrders = [];
@@ -24,6 +24,11 @@ function toMillis(val) {
     if (val instanceof Date) return val.getTime();
     const parsed = Date.parse(val);
     return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function gerarTokenSeguro() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID().replace(/-/g, '');
+    return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
 }
 
 async function getBase64ImageFromUrl(imageUrl) {
@@ -121,25 +126,27 @@ window.gerarLinkAssinatura = async function(osId) {
     if (!os) return;
 
     try {
-        const existing = signatureRequestsByOs[osId];
-        let reqId = existing?.id;
-
-        if (!reqId) {
+        let existing = signatureRequestsByOs[osId];
+        if (!existing || !existing.token) {
+            const token = gerarTokenSeguro();
+            const osNumber = os.osNumber ? String(os.osNumber).padStart(5, '0') : '';
             const ref = await addDoc(collection(db, "signature_requests"), {
                 ownerId: currentUser.uid,
                 osId,
+                osNumber,
                 clientName: os.clientName || clientsMap[os.clientId]?.name || '',
                 clientEmail: os.clientEmail || clientsMap[os.clientId]?.email || '',
                 equipment: os.equipment || '',
+                token,
                 status: 'pending',
                 signatureBase64: null,
                 createdAt: new Date()
             });
-            reqId = ref.id;
-            signatureRequestsByOs[osId] = { id: reqId, osId, status: 'pending' };
+            existing = { id: ref.id, osId, osNumber, token, status: 'pending' };
+            signatureRequestsByOs[osId] = existing;
         }
 
-        const url = new URL(`assinar.html?id=${encodeURIComponent(reqId)}`, window.location.href).toString();
+        const url = new URL(`assinar.html?req=${encodeURIComponent(existing.id)}&token=${encodeURIComponent(existing.token)}`, window.location.href).toString();
         try {
             await navigator.clipboard?.writeText(url);
             alert(`Link de assinatura copiado:\n${url}`);
@@ -217,11 +224,11 @@ async function loadHistory(startDate = null, endDate = null) {
                         <span style="font-size: 12px; background: ${assinaturaOk ? '#e6f4ea' : '#fef7e0'}; color: ${assinaturaOk ? '#137333' : '#b06000'}; padding: 4px 8px; border-radius: 4px;">
                             ${assinaturaOk ? 'Assinaturas OK' : 'Assinatura Pendente'}
                         </span>
-                        <button type="button" onclick="gerarLinkAssinatura('${os.id}')" style="background: #007bff; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 13px;">
-                            🔗 Link Assinatura
-                        </button>
                         <button type="button" onclick="gerarEPartilharPDF('${os.id}')" style="background: #28a745; color: white; border: none; padding: 8px 14px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;">
                             📄 Gerar Relatório Modelo RG
+                        </button>
+                        <button type="button" onclick="gerarLinkAssinatura('${os.id}')" style="background: #007bff; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 13px;">
+                            🔗 Link Assinatura
                         </button>
                     </div>
                 </div>
@@ -238,14 +245,8 @@ async function loadHistory(startDate = null, endDate = null) {
 window.gerarEPartilharPDF = async function(osId) {
     try {
         const os = allOrders.find(item => item.id === osId);
-        if (!os) {
-            alert("Ordem de Serviço não encontrada!");
-            return;
-        }
-
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-            throw new Error("Biblioteca jsPDF não carregada na página.");
-        }
+        if (!os) return alert("Ordem de Serviço não encontrada!");
+        if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("Biblioteca jsPDF não carregada na página.");
 
         const clientInfo = clientsMap[os.clientId] || {};
         const sigReq = signatureRequestsByOs[os.id];
