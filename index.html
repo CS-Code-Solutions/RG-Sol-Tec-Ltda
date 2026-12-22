@@ -180,7 +180,7 @@
         <div style="background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 550px; max-height: 85vh; overflow-y: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px;">
                 <h3 style="margin: 0; color: #2c3e50; font-size: 18px;">⚙️ Configurações & Administração</h3>
-                <button id="btnFecharConfig" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+                <button type="button" id="btnFecharConfig" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
             </div>
 
             <!-- STATUS DO BANCO DE DADOS EM TEMPO REAL -->
@@ -234,8 +234,14 @@
             <div style="margin-bottom: 15px;">
                 <h4 style="margin: 0 0 8px 0; color: #2c3e50; font-size: 15px;">✍️ Assinatura do Técnico Responsável</h4>
                 <p style="font-size: 11px; color: #666; margin-bottom: 8px;">Guarde a assinatura para sair automaticamente em todos os relatórios PDF.</p>
-                <div style="border: 1px dashed #007bff; border-radius: 6px; background: #fafafa; text-align: center; padding: 5px;">
+                <div style="border: 1px dashed #007bff; border-radius: 6px; background: #fafafa; text-align: center; padding: 8px;">
                     <canvas id="canvasTecnicoConfig" style="border: 1px solid #ccc; background: #fff; cursor: crosshair; touch-action: none; border-radius: 4px; width: 100%; height: 120px;"></canvas>
+                    <div id="boxPreviewAssinaturaTec" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb; text-align: left;">
+                        <span style="font-size: 11px; color: #1e8e3e; font-weight: bold; display: block; margin-bottom: 4px;">
+                            ✓ Pré-visualização salva:
+                        </span>
+                        <img id="imgPreviewAssinaturaTec" alt="Pré-visualização da assinatura do técnico" style="max-height: 60px; max-width: 100%; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                    </div>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 8px;">
                     <button type="button" id="btnLimparAssinaturaTec" style="flex: 1; padding: 6px; background: #6c757d; color: white; border: none; border-radius: 4px; font-size: 12px; cursor: pointer;">Limpar</button>
@@ -253,9 +259,9 @@
                 <h4 style="margin: 0 0 5px 0; color: #2c3e50; font-size: 15px;">💾 Cópia de Segurança (Backup)</h4>
                 <p style="font-size: 11px; color: #666; margin-bottom: 10px;">Baixe uma cópia dos registros ou restaure arquivos no banco de dados.</p>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button id="btnExportarBackup" style="flex: 1; min-width: 140px; padding: 8px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">📥 Baixar Backup (JSON)</button>
+                    <button type="button" id="btnExportarBackup" style="flex: 1; min-width: 140px; padding: 8px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">📥 Baixar Backup (JSON)</button>
                     <input type="file" id="inputFileBackup" accept=".json" style="display: none;">
-                    <button id="btnImportarBackup" style="flex: 1; min-width: 140px; padding: 8px; background: #ffc107; color: #212529; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">📤 Restaurar Backup</button>
+                    <button type="button" id="btnImportarBackup" style="flex: 1; min-width: 140px; padding: 8px; background: #ffc107; color: #212529; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">📤 Restaurar Backup</button>
                 </div>
             </div>
 
@@ -304,7 +310,6 @@
         import { db } from './js/firebase-config.js?v=3.9';
         import { collection, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // --- Abertura e Fecho do Modal ---
         const modalConfig = document.getElementById('modalConfiguracoes');
         const btnAbrir = document.getElementById('btnAbrirConfig');
         const btnFechar = document.getElementById('btnFecharConfig');
@@ -331,13 +336,11 @@
         btnFechar?.addEventListener('click', fecharModalConfiguracoes);
         btnFecharAbaixo?.addEventListener('click', fecharModalConfiguracoes);
 
-        // Ouve se veio de outra página através do parâmetro ?config=true
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('config') === 'true') {
             abrirModalConfiguracoes();
         }
 
-        // --- Monitor do Banco (Online / Offline) ---
         function atualizarStatusConexao() {
             const badge = document.getElementById('statusBancoBadge');
             const texto = document.getElementById('statusBancoTexto');
@@ -361,7 +364,6 @@
         window.addEventListener('offline', atualizarStatusConexao);
         atualizarStatusConexao();
 
-        // --- Salvar e Carregar Dados da Empresa ---
         function carregarDadosEmpresaLocal() {
             const empresa = JSON.parse(localStorage.getItem('rg_dados_empresa') || '{}');
             document.getElementById('cfgNomeEmpresa').value = empresa.nome || '';
@@ -385,26 +387,51 @@
             alert('Dados da empresa salvos com sucesso!');
         });
 
-        // --- CANVAS ASSINATURA TÉCNICO RESPONSÁVEL COM AJUSTE PRECISO ---
+        // --- CANVAS ASSINATURA TÉCNICO RESPONSÁVEL COM PRÉ-VISUALIZAÇÃO ---
         const canvasTec = document.getElementById('canvasTecnicoConfig');
-        let ctxTec = canvasTec ? canvasTec.getContext('2d') : null;
+        const ctxTec = canvasTec ? canvasTec.getContext('2d') : null;
         let desenhandoTec = false;
 
+        function atualizarPreviewAssinaturaTec(dataUrl) {
+            const box = document.getElementById('boxPreviewAssinaturaTec');
+            const img = document.getElementById('imgPreviewAssinaturaTec');
+            const status = document.getElementById('previewAssinaturaTec');
+
+            if (box && img) {
+                if (dataUrl && typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+                    img.src = dataUrl;
+                    box.style.display = 'block';
+                } else {
+                    img.removeAttribute('src');
+                    box.style.display = 'none';
+                }
+            }
+            if (status && !dataUrl) {
+                status.style.display = 'none';
+            }
+        }
+
+        function canvasEstaVazio(canvas) {
+            if (!canvas || canvas.width === 0 || canvas.height === 0) return true;
+            const ctx = canvas.getContext('2d');
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 3; i < pixels.length; i += 4) {
+                if (pixels[i] !== 0) return false;
+            }
+            return true;
+        }
+
         function reajustarCanvasTecnico() {
-            if (!canvasTec || canvasTec.offsetWidth === 0) return;
+            if (!canvasTec || !ctxTec || canvasTec.offsetWidth === 0) return;
             const ratio = Math.max(window.devicePixelRatio || 1, 1);
-            
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = canvasTec.width;
-            tempCanvas.height = canvasTec.height;
-            const tempCtx = tempCanvas.getContext('2d');
-            tempCtx.drawImage(canvasTec, 0, 0);
 
-            canvasTec.width = canvasTec.offsetWidth * ratio;
-            canvasTec.height = canvasTec.offsetHeight * ratio;
-            ctxTec.scale(ratio, ratio);
+            canvasTec.width = Math.round(canvasTec.offsetWidth * ratio);
+            canvasTec.height = Math.round(canvasTec.offsetHeight * ratio);
+            ctxTec.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-            ctxTec.drawImage(tempCanvas, 0, 0, tempCanvas.width / ratio, tempCanvas.height / ratio, 0, 0, canvasTec.offsetWidth, canvasTec.offsetHeight);
+            if (localStorage.getItem('rg_assinatura_tecnico')) {
+                carregarAssinaturaTecnicoSalva();
+            }
         }
 
         window.addEventListener('resize', reajustarCanvasTecnico);
@@ -453,31 +480,48 @@
         }
 
         document.getElementById('btnLimparAssinaturaTec')?.addEventListener('click', () => {
-            if (ctxTec) ctxTec.clearRect(0, 0, canvasTec.width, canvasTec.height);
+            if (ctxTec && canvasTec) {
+                ctxTec.save();
+                ctxTec.setTransform(1, 0, 0, 1, 0, 0);
+                ctxTec.clearRect(0, 0, canvasTec.width, canvasTec.height);
+                ctxTec.restore();
+            }
             localStorage.removeItem('rg_assinatura_tecnico');
-            document.getElementById('previewAssinaturaTec').style.display = 'none';
+            atualizarPreviewAssinaturaTec(null);
         });
 
         document.getElementById('btnSalvarAssinaturaTec')?.addEventListener('click', () => {
             if (!canvasTec) return;
+            if (canvasEstaVazio(canvasTec)) {
+                alert('Assine no quadro antes de salvar.');
+                return;
+            }
             const dataUrl = canvasTec.toDataURL('image/png');
             localStorage.setItem('rg_assinatura_tecnico', dataUrl);
+            atualizarPreviewAssinaturaTec(dataUrl);
+
             const preview = document.getElementById('previewAssinaturaTec');
-            preview.style.display = 'block';
-            setTimeout(() => { preview.style.display = 'none'; }, 3000);
+            if (preview) {
+                preview.style.display = 'block';
+                setTimeout(() => { preview.style.display = 'none'; }, 3000);
+            }
         });
 
         function carregarAssinaturaTecnicoSalva() {
-            if (!ctxTec) return;
+            if (!ctxTec || !canvasTec) return;
             const salva = localStorage.getItem('rg_assinatura_tecnico');
-            if (salva) {
-                const img = new Image();
-                img.onload = () => {
-                    ctxTec.clearRect(0, 0, canvasTec.width, canvasTec.height);
-                    ctxTec.drawImage(img, 0, 0, canvasTec.offsetWidth, canvasTec.offsetHeight);
-                };
-                img.src = salva;
-            }
+            atualizarPreviewAssinaturaTec(salva);
+            if (!salva) return;
+
+            const img = new Image();
+            img.onload = () => {
+                ctxTec.save();
+                ctxTec.setTransform(1, 0, 0, 1, 0, 0);
+                ctxTec.clearRect(0, 0, canvasTec.width, canvasTec.height);
+                ctxTec.restore();
+                ctxTec.drawImage(img, 0, 0, canvasTec.offsetWidth, canvasTec.offsetHeight);
+            };
+            img.src = salva;
         }
 
         // --- Exportar Backup JSON ---
@@ -727,6 +771,18 @@
             });
         }
 
+        function addImagemSegura(docPDF, dataUrl, x, y, w, h, fallbackFormat = 'PNG') {
+            if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return;
+            const format = dataUrl.includes('image/jpeg') || dataUrl.includes('image/jpg')
+                ? 'JPEG'
+                : (dataUrl.includes('image/webp') ? 'WEBP' : fallbackFormat);
+            try {
+                docPDF.addImage(dataUrl, format, x, y, w, h);
+            } catch (err) {
+                console.warn("Imagem ignorada na geração do PDF:", err);
+            }
+        }
+
         async function loadClientsFilter() {
             try {
                 const querySnapshot = await getDocs(collection(db, "clients"));
@@ -835,17 +891,17 @@
                         <p style="margin: 8px 0 12px 0; font-size: 13px; color: #666; background: #f8f9fa; padding: 8px; border-radius: 4px;"><em>"${order.description || 'Sem descrição'}"</em></p>
 
                         <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                            <button onclick="gerarEPartilharPDF('${order.id}')" style="background: #28a745; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
+                            <button type="button" onclick="gerarEPartilharPDF('${order.id}')" style="background: #28a745; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
                                 📄 Gerar Relatório
                             </button>
-                            <button onclick="abrirModalHoraFim('${order.id}')" style="background: #ffc107; color: #333; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
+                            <button type="button" onclick="abrirModalHoraFim('${order.id}')" style="background: #ffc107; color: #333; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; width: 100%;">
                                 ⏱️ ${btnEncerramentoTexto}
                             </button>
                             <div style="display: flex; gap: 8px; width: 100%;">
-                                <button onclick="abrirModalEditar('${order.id}')" style="background: #17a2b8; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
+                                <button type="button" onclick="abrirModalEditar('${order.id}')" style="background: #17a2b8; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
                                     ✏️ Editar
                                 </button>
-                                <button onclick="excluirOS('${order.id}')" style="background: #dc3545; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
+                                <button type="button" onclick="excluirOS('${order.id}')" style="background: #dc3545; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold; flex: 1;">
                                     🗑 Excluir
                                 </button>
                             </div>
@@ -985,6 +1041,10 @@
                     return;
                 }
 
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    throw new Error("Biblioteca jsPDF não carregada.");
+                }
+
                 const clientInfo = clientsMap[order.clientId] || {};
                 const { jsPDF } = window.jspdf;
                 const docPDF = new jsPDF();
@@ -1007,7 +1067,7 @@
 
                 const logoResult = await getBase64ImageFromUrl('img/logo.png');
                 if (logoResult) {
-                    docPDF.addImage(logoResult.dataUrl, 'PNG', 20, 6, 26, 11);
+                    addImagemSegura(docPDF, logoResult.dataUrl, 20, 6, 26, 11, 'JPEG');
                 }
 
                 docPDF.setFont("helvetica", "bold");
@@ -1158,7 +1218,7 @@
                 
                 const qrResult = await getBase64ImageFromUrl(qrCodeApiUrl);
                 if (qrResult) {
-                    docPDF.addImage(qrResult.dataUrl, 'PNG', 156, (y - 9) + 8, 15, 15);
+                    addImagemSegura(docPDF, qrResult.dataUrl, 156, (y - 9) + 8, 15, 15, 'JPEG');
                     docPDF.setFontSize(6);
                     docPDF.text("Escaneie para pagar", 154, (y + 8) + 8);
                 }
@@ -1174,17 +1234,11 @@
                 docPDF.text("ASSINATURA DO CLIENTE", 38, sigY + 13.5);
                 docPDF.text("ASSINATURA TÉCNICO RESPONSÁVEL", 128, sigY + 13.5);
 
-                // RECUPERA A ASSINATURA DA RAT OU A FIXA GUARDADA NAS CONFIGURAÇÕES
                 const assinaturaSalvaTecnico = localStorage.getItem('rg_assinatura_tecnico');
                 const techSigPDF = order.technicianSignature || assinaturaSalvaTecnico;
 
-                if (techSigPDF) {
-                    docPDF.addImage(techSigPDF, 'PNG', 125, sigY - 4, 45, 12);
-                }
-
-                if (order.customerSignature) {
-                    docPDF.addImage(order.customerSignature, 'PNG', 25, sigY - 4, 45, 12);
-                }
+                addImagemSegura(docPDF, techSigPDF, 125, sigY - 4, 45, 12, 'PNG');
+                addImagemSegura(docPDF, order.customerSignature, 25, sigY - 4, 45, 12, 'PNG');
 
                 const listaAnexos = order.attachments || (order.imageUrls ? order.imageUrls.map((url, idx) => ({ title: `Anexo ${idx + 1}`, url })) : []);
                 
@@ -1228,7 +1282,7 @@
                             docPDF.text(`• ${anexo.title || `Anexo ${i + 1}`}`, 20, anexoY);
                             anexoY += 5;
 
-                            docPDF.addImage(imgResult.dataUrl, 'JPEG', startX, anexoY, imgWidth, imgHeight);
+                            addImagemSegura(docPDF, imgResult.dataUrl, startX, anexoY, imgWidth, imgHeight, 'JPEG');
                             anexoY += imgHeight + 12;
                         }
                     }
@@ -1267,11 +1321,12 @@
                 document.body.appendChild(downloadLink);
                 downloadLink.click();
                 document.body.removeChild(downloadLink);
+                setTimeout(() => URL.revokeObjectURL(pdfUrl), 5000);
                 alert(`Relatório PDF da RAT N° ${numOSFormatted} gerado com sucesso!`);
 
             } catch (error) {
                 console.error("Erro ao gerar o relatório PDF:", error);
-                alert("Ocorreu um erro ao processar o relatório.");
+                alert(`Ocorreu um erro ao processar o relatório: ${error.message || error}`);
             }
         };
 
