@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assinar RAT - RG Soluções Técnicas</title>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+</head>
+<body style="font-family: sans-serif; background: #f4f6f9; margin: 0; padding: 20px;">
+    <div style="max-width: 520px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08);">
+        <h2 style="margin-top: 0; color: #1e293b;">Assinatura do Cliente</h2>
+        <p id="info-rat" style="color: #475569; font-size: 14px;">Carregando solicitação...</p>
+
+        <canvas id="pad" style="width: 100%; height: 220px; border: 2px dashed #94a3b8; border-radius: 6px; touch-action: none;"></canvas>
+
+        <div style="display: flex; gap: 10px; margin-top: 14px;">
+            <button type="button" id="btn-limpar" style="flex: 1; padding: 12px; border: 0; border-radius: 6px; background: #64748b; color: #fff; font-weight: bold;">Limpar</button>
+            <button type="button" id="btn-enviar" style="flex: 1; padding: 12px; border: 0; border-radius: 6px; background: #0d9488; color: #fff; font-weight: bold;">Enviar Assinatura</button>
+        </div>
+        <p id="msg" style="margin-top: 12px; font-weight: bold;"></p>
+    </div>
+
+    <script type="module">
+        import { db } from './js/firebase-config.js?v=3.9';
+        import { doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const params = new URLSearchParams(location.search);
+        const reqId = params.get('req');
+        const token = params.get('token');
+        const ref = reqId ? doc(db, 'signature_requests', reqId) : null;
+
+        const canvas = document.getElementById('pad');
+        const pad = new SignaturePad(canvas, { minWidth: 1, maxWidth: 2.5 });
+
+        function resizeCanvas() {
+            const ratio = Math.max(window.devicePixelRatio || 1, 1);
+            const data = pad.toData();
+            canvas.width = canvas.offsetWidth * ratio;
+            canvas.height = canvas.offsetHeight * ratio;
+            canvas.getContext('2d').scale(ratio, ratio);
+            pad.clear();
+            pad.fromData(data);
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let reqData = null;
+        if (!ref || !token) {
+            document.getElementById('info-rat').textContent = 'Link inválido.';
+        } else {
+            const snap = await getDoc(ref);
+            reqData = snap.exists() ? snap.data() : null;
+            if (!reqData || reqData.token !== token) {
+                document.getElementById('info-rat').textContent = 'Solicitação não encontrada ou token inválido.';
+            } else if (reqData.status === 'signed') {
+                document.getElementById('info-rat').textContent = `RAT ${reqData.osNumber || ''} já assinada.`;
+                document.getElementById('btn-enviar').disabled = true;
+            } else {
+                document.getElementById('info-rat').textContent =
+                    `Cliente: ${reqData.clientName || '-'} | RAT: ${reqData.osNumber || '-'}`;
+            }
+        }
+
+        document.getElementById('btn-limpar').onclick = () => pad.clear();
+
+        document.getElementById('btn-enviar').onclick = async () => {
+            if (pad.isEmpty()) return alert('Assine antes de enviar.');
+            if (!reqData || reqData.token !== token || reqData.status === 'signed') return;
+
+            const signatureBase64 = pad.toDataURL('image/png');
+            await updateDoc(ref, {
+                signatureBase64,
+                status: 'signed',
+                signedAt: serverTimestamp()
+            });
+
+            document.getElementById('btn-enviar').disabled = true;
+            document.getElementById('msg').style.color = '#0d9488';
+            document.getElementById('msg').textContent = 'Assinatura enviada com sucesso!';
+        };
+    </script>
+</body>
+</html>
