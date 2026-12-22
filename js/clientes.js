@@ -1,66 +1,89 @@
-import { db } from './firebase-config.js';
-import { collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { auth, db } from './firebase-config.js?v=3.9';
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { collection, addDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const form = document.getElementById('client-form');
+let currentUser = null;
+
+function escapeHtml(value = '') {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 
 if (form) {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const name = document.getElementById('name').value;
-        const documentField = document.getElementById('document').value;
-        const address = document.getElementById('address').value;
-        const phone = document.getElementById('phone').value;
-        const email = document.getElementById('email').value;
+        if (!currentUser) {
+            alert('Sessão expirada. Faça login novamente.');
+            return;
+        }
+
+        const name = document.getElementById('name').value.trim();
+        const documentField = document.getElementById('document').value.trim();
+        const address = document.getElementById('address').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
 
         try {
-            // Guarda os dados na coleção 'clients' do Firestore
             await addDoc(collection(db, "clients"), {
-                name: name,
+                ownerId: currentUser.uid,
+                name,
                 document: documentField,
-                address: address,
-                phone: phone,
-                email: email,
+                address,
+                phone,
+                email,
                 createdAt: new Date()
             });
 
             alert('Cliente cadastrado com sucesso!');
             form.reset();
-            carregarClientes(); // Atualiza a lista automaticamente após gravar
+            await carregarClientes();
         } catch (error) {
-            console.error("Erro ao salvar cliente: ", error);
-            alert('Erro ao cadastrar cliente. Verifica a consola.');
+            console.error("Erro ao salvar cliente:", error);
+            alert('Erro ao cadastrar cliente. Verifique a consola.');
         }
     });
 }
 
-// Função para buscar e listar os clientes registados na página
 async function carregarClientes() {
     const listDiv = document.getElementById('clients-list');
-    if (!listDiv) return;
+    if (!listDiv || !currentUser) return;
 
     try {
-        const querySnapshot = await getDocs(collection(db, "clients"));
+        const q = query(collection(db, "clients"), where("ownerId", "==", currentUser.uid));
+        const querySnapshot = await getDocs(q);
+
         if (querySnapshot.empty) {
             listDiv.innerHTML = '<p>Nenhum cliente registado.</p>';
             return;
         }
 
         let html = '<ul style="list-style: none; padding: 0;">';
-        querySnapshot.forEach((doc) => {
-            const client = doc.data();
+        querySnapshot.forEach((docSnap) => {
+            const client = docSnap.data();
             html += `<li style="background: #fff; padding: 10px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                <strong>${client.name}</strong><br>
-                <small>Doc: ${client.document} | Tel: ${client.phone}</small>
+                <strong>${escapeHtml(client.name || client.razaoSocial || 'Sem nome')}</strong><br>
+                <small>Doc: ${escapeHtml(client.document || client.cnpj || '-')} | Tel: ${escapeHtml(client.phone || '-')}</small>
             </li>`;
         });
         html += '</ul>';
         listDiv.innerHTML = html;
     } catch (error) {
-        console.error("Erro ao carregar clientes: ", error);
+        console.error("Erro ao carregar clientes:", error);
         listDiv.innerHTML = '<p>Erro ao carregar a lista de clientes.</p>';
     }
 }
 
-// Executa a listagem assim que a página abre
-carregarClientes();
+onAuthStateChanged(auth, async (user) => {
+    currentUser = user || null;
+    if (!currentUser) {
+        const listDiv = document.getElementById('clients-list');
+        if (listDiv) listDiv.innerHTML = '<p>Autenticação necessária para listar clientes.</p>';
+        return;
+    }
+    await carregarClientes();
+});
