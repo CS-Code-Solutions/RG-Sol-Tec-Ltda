@@ -4,16 +4,15 @@ import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/fir
 const historyListDiv = document.getElementById('history-list');
 const btnFilter = document.getElementById('btn-filter');
 
-// Guardar os dados localmente para facilitar a partilha e geração do PDF
 let allOrders = [];
 let clientsMap = {};
 
-// Função auxiliar para converter a imagem local em Base64 para o jsPDF
 async function getBase64ImageFromUrl(imageUrl) {
     try {
-        const response = await fetch(imageUrl);
+        const response = await fetch(imageUrl, { cache: 'no-store' });
+        if (!response.ok) return null;
         const blob = await response.blob();
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onloadend = () => resolve(reader.result);
             reader.onerror = reject;
@@ -25,10 +24,30 @@ async function getBase64ImageFromUrl(imageUrl) {
     }
 }
 
-// Carregar mapa de clientes para obter dados completos (razao social, cnpj, endereco)
+function detectarFormatoImagem(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+    if (dataUrl.startsWith('data:image/jpeg') || dataUrl.startsWith('data:image/jpg')) return 'JPEG';
+    if (dataUrl.startsWith('data:image/webp')) return 'WEBP';
+    return 'PNG';
+}
+
+function adicionarImagemSegura(docPDF, source, x, y, w, h) {
+    if (!source) return false;
+    const format = detectarFormatoImagem(source);
+    if (!format) return false;
+    try {
+        docPDF.addImage(source, format, x, y, w, h);
+        return true;
+    } catch (err) {
+        console.warn("Falha ao inserir imagem no PDF:", err);
+        return false;
+    }
+}
+
 async function carregarClientesMapa() {
     try {
         const querySnapshot = await getDocs(collection(db, "clients"));
+        clientsMap = {};
         querySnapshot.forEach((docSnap) => {
             clientsMap[docSnap.id] = docSnap.data();
         });
@@ -41,7 +60,7 @@ async function loadHistory(startDate = null, endDate = null) {
     try {
         const q = query(collection(db, "service_orders"), orderBy("createdAt", "desc"));
         const querySnapshot = await getDocs(q);
-        
+
         historyListDiv.innerHTML = "";
         allOrders = [];
 
@@ -51,20 +70,23 @@ async function loadHistory(startDate = null, endDate = null) {
         }
 
         let html = "";
-        querySnapshot.forEach((doc) => {
-            const os = doc.data();
-            os.id = doc.id;
+        querySnapshot.forEach((docSnap) => {
+            const os = { id: docSnap.id, ...docSnap.data() };
             allOrders.push(os);
-            
-            // Filtragem por data (se preenchida)
+
+            const dataRef = os.timeEndTarde || os.timeEnd || os.timeStartManha || os.timeStart || '';
             if (startDate || endDate) {
-                const osDate = os.timeStart ? os.timeStart.split('T')[0] : '';
-                if (startDate && osDate < startDate) return;
-                if (endDate && osDate > endDate) return;
+                const osDate = dataRef.includes('T') ? dataRef.split('T')[0] : dataRef.slice(0, 10);
+                if (startDate && (!osDate || osDate < startDate)) return;
+                if (endDate && (!osDate || osDate > endDate)) return;
             }
 
             const clientInfo = clientsMap[os.clientId] || {};
-            const clientName = clientInfo.name || os.clientName || 'N/A';
+            const clientName = clientInfo.name || clientInfo.razaoSocial || os.clientName || 'N/A';
+            const horasValor = os.valorHorasTotal ?? os.valorDasHoras ?? '0.00';
+            const maoDeObra = os.laborValueManual ?? '0.00';
+            const dataInicio = os.timeStartManha || os.timeStart || 'N/A';
+            const dataFim = os.timeEndTarde || os.timeEnd || 'N/A';
 
             html += `
                 <div style="background: #fff; margin-bottom: 15px; padding: 15px; border-radius: 6px; border: 1px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
@@ -73,17 +95,17 @@ async function loadHistory(startDate = null, endDate = null) {
                     <p style="margin: 4px 0;"><strong>Tipo:</strong> ${os.serviceNature || ''} / ${os.serviceArea || ''}</p>
                     <p style="margin: 4px 0;"><strong>Manutentor:</strong> ${os.technicianName || 'N/A'}</p>
                     <p style="margin: 4px 0; font-size: 13px; color: #666;">
-                        <strong>Início:</strong> ${os.timeStart || 'N/A'} | <strong>Fim:</strong> ${os.timeEnd || 'N/A'}
+                        <strong>Início:</strong> ${dataInicio} | <strong>Fim:</strong> ${dataFim}
                     </p>
                     <p style="margin: 4px 0; font-size: 13px; color: #444;">
-                        <strong>Horas:</strong> ${os.totalHours || '0'}h (${os.valorDasHoras || '0.00'}€) | <strong>Mão de Obra:</strong> ${os.laborValueManual || '0.00'}€
+                        <strong>Horas:</strong> ${os.totalHoursText || os.totalHours || '0'}h (${horasValor}) | <strong>Mão de Obra:</strong> ${maoDeObra}
                     </p>
                     <p style="margin: 4px 0; font-size: 14px;">
-                        <strong>Valor Total:</strong> <span style="color: #28a745; font-weight: bold;">${os.totalValue || '0.00'}€</span>
+                        <strong>Valor Total:</strong> <span style="color: #28a745; font-weight: bold;">${os.totalValue || '0.00'}</span>
                     </p>
-                    <div style="margin-top: 12px; display: flex; gap: 10px; align-items: center;">
+                    <div style="margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <span style="font-size: 12px; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">Assinaturas OK</span>
-                        <button onclick="gerarEPartilharPDF('${os.id}')" style="background: #28a745; color: white; border: none; padding: 8px 14px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;">
+                        <button type="button" onclick="gerarEPartilharPDF('${os.id}')" style="background: #28a745; color: white; border: none; padding: 8px 14px; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;">
                             📄 Gerar Relatório Modelo RG
                         </button>
                     </div>
@@ -91,19 +113,13 @@ async function loadHistory(startDate = null, endDate = null) {
             `;
         });
 
-        if (html === "") {
-            historyListDiv.innerHTML = "<p>Nenhuma O.S. encontrada para o intervalo de datas selecionado.</p>";
-        } else {
-            historyListDiv.innerHTML = html;
-        }
-
+        historyListDiv.innerHTML = html || "<p>Nenhuma O.S. encontrada para o intervalo de datas selecionado.</p>";
     } catch (error) {
-        console.error("Erro ao carregar histórico: ", error);
+        console.error("Erro ao carregar histórico:", error);
         historyListDiv.innerHTML = "<p>Erro ao carregar os dados do histórico.</p>";
     }
 }
 
-// Função global para gerar o PDF com o Logótipo e formato padrão RG Soluções Técnicas
 window.gerarEPartilharPDF = async function(osId) {
     try {
         const os = allOrders.find(item => item.id === osId);
@@ -112,11 +128,14 @@ window.gerarEPartilharPDF = async function(osId) {
             return;
         }
 
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            throw new Error("Biblioteca jsPDF não carregada na página.");
+        }
+
         const clientInfo = clientsMap[os.clientId] || {};
         const { jsPDF } = window.jspdf;
         const docPDF = new jsPDF();
 
-        // Dados Oficiais da Empresa
         const empresa = {
             nome: "RG Soluções Técnicas",
             razaoSocial: "RG Soluções Técnicas Ltda",
@@ -125,29 +144,19 @@ window.gerarEPartilharPDF = async function(osId) {
         };
 
         const dataEmissao = new Date().toLocaleDateString('pt-BR');
-
-        // Tentar carregar e inserir o logótipo no canto superior esquerdo
         const logoBase64 = await getBase64ImageFromUrl('img/logo.png');
-        if (logoBase64) {
-            // X: 20, Y: 10, Largura: 32, Altura: 14 (ajusta conforme proporção do teu logo)
-            docPDF.addImage(logoBase64, 'PNG', 20, 10, 32, 14);
-        }
+        adicionarImagemSegura(docPDF, logoBase64, 20, 10, 32, 14);
 
-        // CABEÇALHO DO RELATÓRIO (Ao lado do logo)
         docPDF.setFont("helvetica", "bold");
         docPDF.setFontSize(13);
         docPDF.text("Orçamento / Manutenção Técnica", 58, 15);
-        
         docPDF.setFontSize(9);
         docPDF.setFont("helvetica", "normal");
         docPDF.text(`Em: ${dataEmissao}`, 155, 15);
-
         docPDF.setLineWidth(0.4);
         docPDF.line(20, 27, 190, 27);
 
         let y = 33;
-
-        // SEÇÃO: EMPRESA RESPONSÁVEL
         docPDF.setFillColor(230, 235, 245);
         docPDF.rect(20, y, 170, 7, 'F');
         docPDF.setFont("helvetica", "bold");
@@ -163,8 +172,6 @@ window.gerarEPartilharPDF = async function(osId) {
         docPDF.text(`CNPJ: ${empresa.cnpj}`, 105, y + 11);
 
         y += 18;
-
-        // SEÇÃO: CLIENTE
         docPDF.setFillColor(230, 235, 245);
         docPDF.rect(20, y, 170, 7, 'F');
         docPDF.setFont("helvetica", "bold");
@@ -173,27 +180,25 @@ window.gerarEPartilharPDF = async function(osId) {
         y += 7;
         docPDF.setFont("helvetica", "normal");
         docPDF.text(`Nome: ${clientInfo.name || os.clientName || 'N/A'}`, 22, y + 5);
-        docPDF.text(`Razão social: ${clientInfo.razaoSocial || '-'}` , 105, y + 5);
-        docPDF.text(`E-mail: ${clientInfo.email || clientInfo.clientEmail || '-'}` , 22, y + 11);
-        docPDF.text(`CNPJ/CPF: ${clientInfo.document || clientInfo.cnpj || '-'}` , 105, y + 11);
-        docPDF.text(`Endereço: ${clientInfo.address || '-'}` , 22, y + 17);
+        docPDF.text(`Razão social: ${clientInfo.razaoSocial || '-'}`, 105, y + 5);
+        docPDF.text(`E-mail: ${clientInfo.email || clientInfo.clientEmail || os.clientEmail || '-'}`, 22, y + 11);
+        docPDF.text(`CNPJ/CPF: ${clientInfo.document || clientInfo.cnpj || '-'}`, 105, y + 11);
+        docPDF.text(`Endereço: ${clientInfo.address || '-'}`, 22, y + 17);
 
         y += 24;
-
-        // SEÇÃO: HORÁRIO
         docPDF.setFillColor(230, 235, 245);
         docPDF.rect(20, y, 170, 7, 'F');
         docPDF.setFont("helvetica", "bold");
         docPDF.text("Horário", 22, y + 5);
 
+        const chegada = os.timeStartManha || os.timeStart || 'N/A';
+        const saida = os.timeEndTarde || os.timeEnd || 'N/A';
         y += 7;
         docPDF.setFont("helvetica", "normal");
-        docPDF.text(`Data e hora de chegada: ${os.timeStart || 'N/A'}`, 22, y + 5);
-        docPDF.text(`Data e hora de saída: ${os.timeEnd || 'N/A'}`, 105, y + 5);
+        docPDF.text(`Chegada: ${chegada}`, 22, y + 5);
+        docPDF.text(`Saída: ${saida}`, 105, y + 5);
 
         y += 15;
-
-        // SEÇÃO: SERVIÇOS REALIZADOS
         docPDF.setFillColor(230, 235, 245);
         docPDF.rect(20, y, 170, 7, 'F');
         docPDF.setFont("helvetica", "bold");
@@ -201,63 +206,55 @@ window.gerarEPartilharPDF = async function(osId) {
 
         y += 10;
         docPDF.setFont("helvetica", "normal");
-        const descSplit = docPDF.splitTextToSize(`Equipamento: ${os.equipment || 'N/A'} (Marca: ${os.brand || '-'} / Mod: ${os.model || '-'})\nTipo: ${os.serviceNature || ''} - ${os.serviceArea || ''}\nDescrição: ${os.description || 'N/A'}`, 165);
+        const descSplit = docPDF.splitTextToSize(
+            `Equipamento: ${os.equipment || 'N/A'} (Marca: ${os.brand || '-'} / Mod: ${os.model || '-'})\nTipo: ${os.serviceNature || ''} - ${os.serviceArea || ''}\nDescrição: ${os.description || 'N/A'}`,
+            165
+        );
         docPDF.text(descSplit, 22, y);
 
         y += (descSplit.length * 5) + 8;
-
-        // SEÇÃO: VALOR TOTAL
         docPDF.setFillColor(230, 235, 245);
         docPDF.rect(20, y, 170, 7, 'F');
         docPDF.setFont("helvetica", "bold");
         docPDF.text("VALOR TOTAL", 22, y + 5);
 
+        const horasValor = os.valorHorasTotal ?? os.valorDasHoras ?? '0.00';
+        const maoDeObra = os.laborValueManual ?? '0.00';
         y += 8;
         docPDF.setFont("helvetica", "normal");
-        docPDF.text(`• Horas Trabalhadas: ${os.totalHours || '0'}h (Valor Horas: ${os.valorDasHoras || '0.00'}€)`, 22, y + 4);
-        docPDF.text(`• Mão de Obra: ${os.laborValueManual || '0.00'}€`, 22, y + 10);
+        docPDF.text(`• Horas Trabalhadas: ${os.totalHoursText || os.totalHours || '0'}h (Valor Horas: ${horasValor})`, 22, y + 4);
+        docPDF.text(`• Km / Combustível / Extras: ${os.valorKmTotal || '0.00'} / ${os.valorCombustivelTotal || '0.00'} / ${os.valorDespesasTotal || maoDeObra}`, 22, y + 10);
         docPDF.setFont("helvetica", "bold");
-        docPDF.text(`• TOTAL GERAL: ${os.totalValue || '0.00'}€`, 22, y + 18);
+        docPDF.text(`• TOTAL GERAL: ${os.totalValue || '0.00'}`, 22, y + 18);
 
         y += 28;
-
-        // ASSINATURAS
         docPDF.setLineWidth(0.2);
         docPDF.line(20, y + 15, 90, y + 15);
         docPDF.line(120, y + 15, 190, y + 15);
-
         docPDF.setFontSize(8);
         docPDF.text("NOME CLIENTE / RESPONSÁVEL", 35, y + 20);
         docPDF.text("ASSINATURA TÉCNICO RESPONSÁVEL", 128, y + 20);
 
-        if (os.technicianSignature) {
-            docPDF.addImage(os.technicianSignature, 'PNG', 130, y - 5, 50, 18);
-        }
+        adicionarImagemSegura(docPDF, os.customerSignature, 30, y - 5, 50, 18);
+        adicionarImagemSegura(docPDF, os.technicianSignature, 130, y - 5, 50, 18);
 
-        if (os.customerSignature) {
-            docPDF.addImage(os.customerSignature, 'PNG', 30, y - 5, 50, 18);
-        }
-
-        // Criar o ficheiro PDF em formato Blob e objeto File
         const pdfBlob = docPDF.output('blob');
         const fileName = `Relatorio_RG_${osId.substring(0, 6)}.pdf`;
         const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
-        // Tentar partilha nativa do dispositivo (WhatsApp, E-mail, etc.)
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
             try {
                 await navigator.share({
                     title: 'Relatório Técnico - RG Soluções',
-                    text: `Segue o relatório técnico referente ao equipamento ${os.equipment}.`,
+                    text: `Segue o relatório técnico referente ao equipamento ${os.equipment || ''}.`,
                     files: [pdfFile],
                 });
                 return;
             } catch (error) {
-                if (error.name === 'AbortError') return; // Cancelado pelo utilizador
+                if (error && error.name === 'AbortError') return;
             }
         }
 
-        // Fallback caso o navegador não suporte partilha direta de ficheiros
         const pdfUrl = URL.createObjectURL(pdfBlob);
         const downloadLink = document.createElement('a');
         downloadLink.href = pdfUrl;
@@ -265,22 +262,19 @@ window.gerarEPartilharPDF = async function(osId) {
         document.body.appendChild(downloadLink);
         downloadLink.click();
         document.body.removeChild(downloadLink);
-        alert("Relatório PDF gerado com o logótipo e padrão RG Soluções com sucesso!");
-
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 5000);
     } catch (error) {
         console.error("Erro ao gerar o relatório PDF:", error);
-        alert("Ocorreu um erro ao processar o relatório.");
+        alert(`Ocorreu um erro ao processar o relatório: ${error.message || error}`);
     }
 };
 
-// Evento do botão de filtrar
-btnFilter.addEventListener('click', () => {
-    const start = document.getElementById('filter-start').value;
-    const end = document.getElementById('filter-end').value;
+btnFilter?.addEventListener('click', () => {
+    const start = document.getElementById('filter-start')?.value || null;
+    const end = document.getElementById('filter-end')?.value || null;
     loadHistory(start, end);
 });
 
-// Carregar todo o histórico e mapa de clientes inicialmente
 window.addEventListener('DOMContentLoaded', async () => {
     await carregarClientesMapa();
     await loadHistory();
