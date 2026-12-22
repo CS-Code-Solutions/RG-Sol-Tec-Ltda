@@ -47,7 +47,7 @@ async function carregarHistorico() {
         renderizarLista(todasAsOrdens);
     } catch (error) {
         console.error("Erro ao carregar histórico:", error);
-        historyListDiv.innerHTML = "<p>Erro ao carregar o histórico.</p>";
+        historyListDiv.innerHTML = `<p>Erro ao carregar o histórico (${error?.code || 'desconhecido'}).</p>`;
     }
 }
 
