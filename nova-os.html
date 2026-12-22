@@ -21,6 +21,7 @@
             <nav>
                 <a href="index.html">🏠 Início / Histórico</a>
                 <a href="clientes.html">👥 Gestão de Clientes</a>
+                <a href="maquinas.html">🛠️ Máquinas</a>
                 <a href="nova-os.html" class="active">📋 Nova RAT</a>
                 <a href="horas-extras.html">⏱️ Horas Extras</a>
                 <a href="index.html?config=true" style="background: #2c3e50; text-align: center; margin-top: 15px;">⚙️ Configurações</a>
@@ -34,7 +35,7 @@
 
         <!-- Conteúdo Principal -->
         <main class="main-content">
-            <button class="menu-toggle" id="menuToggle">☰ Menu</button>
+            <button type="button" class="menu-toggle" id="menuToggle">☰ Menu</button>
 
             <div class="container" style="max-width: 800px;">
                 <a href="index.html" class="voltar">⬅ Voltar ao Início</a>
@@ -43,9 +44,7 @@
 
                 <form id="os-form" style="margin-top: 20px;">
                     
-                    <!-- ==========================================
-                         PASSO 1: DADOS TÉCNICOS E SERVIÇO REALIZADO 
-                    =========================================== -->
+                    <!-- PASSO 1: DADOS TÉCNICOS E SERVIÇO REALIZADO -->
                     <div id="step-technical">
                         
                         <!-- Seleção de Cliente -->
@@ -53,6 +52,14 @@
                             <label style="display: block; font-weight: bold; margin-bottom: 5px;">Cliente:</label>
                             <select id="client-select" required style="width: 100%; padding: 8px; box-sizing: border-box;">
                                 <option value="">A carregar clientes...</option>
+                            </select>
+                        </div>
+
+                        <!-- Seleção de Máquina Vinculada ao Cliente -->
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; font-weight: bold; margin-bottom: 5px;">Máquina Cadastrada do Cliente:</label>
+                            <select id="machine-select" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                                <option value="">Selecione um cliente primeiro...</option>
                             </select>
                         </div>
 
@@ -127,7 +134,7 @@
                             <button type="button" id="btn-adicionar-anexo" style="padding: 6px 12px; background: #17a2b8; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">+ Adicionar outro anexo</button>
                         </div>
 
-                        <!-- BOTÃO DE TRANSIÇÃO (TELA LIMPA) -->
+                        <!-- BOTÃO DE TRANSIÇÃO -->
                         <div style="margin-top: 30px; text-align: center;">
                             <button type="button" id="btn-to-signature" style="width: 100%; max-width: 350px; padding: 14px; background: #1E293B; color: #00F5D4; font-size: 16px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
                                 Avançar para Assinatura do Cliente ➔
@@ -135,13 +142,8 @@
                         </div>
                     </div>
 
-
-                    <!-- ==========================================
-                         PASSO 2: TELA LIMPA (RESUMO E ASSINATURA) 
-                    =========================================== -->
+                    <!-- PASSO 2: TELA LIMPA (RESUMO E ASSINATURA) -->
                     <div id="step-signature" style="display: none;">
-                        
-                        <!-- Resumo Limpo (Só Leitura) -->
                         <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #0D9488; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);">
                             <h3 style="margin-top: 0; color: #0D9488; border-bottom: 2px solid #0D9488; padding-bottom: 8px;">Resumo do Serviço (Para Conferência)</h3>
                             <p style="margin: 8px 0; font-size: 15px;"><strong>Cliente:</strong> <span id="res-cliente" style="color: #334155;"></span></p>
@@ -153,24 +155,19 @@
                             </div>
                         </div>
 
-                        <!-- Bloco de Assinatura -->
                         <div style="text-align: center;">
                             <h4 style="margin-bottom: 10px; color: #2c3e50;">Assinatura do Cliente / Responsável</h4>
                             <canvas id="client-pad" style="border: 2px dashed #CBD5E1; width: 100%; height: 200px; background: #fff; touch-action: none; border-radius: 4px;"></canvas>
                             
-                            <!-- Botões de Controlo da Assinatura -->
                             <div id="sig-controls" style="margin-top: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                                 <button type="button" id="clear-client" style="padding: 12px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 48%;">Limpar</button>
-                                
                                 <button type="button" id="btn-confirm-sig" style="padding: 12px 20px; background: #0D9488; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 48%;">✅ Confirmar</button>
                             </div>
 
-                            <!-- Botão para o cliente pedir para corrigir algo (Volta para o Técnico) -->
                             <div id="sig-correction-area" style="margin-top: 15px;">
                                 <button type="button" id="btn-back-to-tech" style="background: none; border: none; color: #dc3545; text-decoration: underline; font-size: 13px; cursor: pointer;">Notou algum erro? Voltar e corrigir dados</button>
                             </div>
 
-                            <!-- Mensagem e Avanço (Revelado após confirmar) -->
                             <div id="sig-success-area" style="display: none; margin-top: 20px; padding: 25px; background: #F8FAFC; border: 2px solid #0D9488; border-radius: 8px;">
                                 <div style="color: #0D9488; font-weight: bold; margin-bottom: 20px; font-size: 18px;">
                                     Assinatura registada com sucesso! ✅
@@ -184,16 +181,11 @@
                         </div>
                     </div>
 
-
-                    <!-- ==========================================
-                         PASSO 3: CRITÉRIOS DE COBRANÇA E FECHO 
-                    =========================================== -->
+                    <!-- PASSO 3: CRITÉRIOS DE COBRANÇA E FECHO -->
                     <div id="step-commercial" style="display: none; margin-top: 25px; padding-top: 25px; border-top: 2px solid #00F5D4;">
-                        
                         <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ddd;">
                             <h3 style="font-size: 15px; margin-top: 0; color: #2c3e50; margin-bottom: 15px;">Critérios de Cobrança e Horários</h3>
                             
-                            <!-- 1. HORA TRABALHADA -->
                             <div style="margin-bottom: 12px;">
                                 <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Cobrar Hora Trabalhada?</label>
                                 <select id="tem-hora" style="width: 100%; padding: 8px; box-sizing: border-box;">
@@ -202,7 +194,6 @@
                                 </select>
                             </div>
 
-                            <!-- Turnos e Valor da Hora (Horário Final Encerra a Ordem) -->
                             <div id="bloco-turnos" style="background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
                                 <div style="margin-bottom: 10px;">
                                     <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor da Hora (R$):</label>
@@ -230,7 +221,6 @@
                                 </div>
                             </div>
 
-                            <!-- 2. KM RODADO -->
                             <div style="margin-bottom: 12px;">
                                 <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Cobrar Km Rodado?</label>
                                 <select id="tem-km" style="width: 100%; padding: 8px; box-sizing: border-box;">
@@ -239,7 +229,6 @@
                                 </select>
                             </div>
 
-                            <!-- Campos Km -->
                             <div id="bloco-km" style="display: none; background: #fff; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px;">
                                 <div style="margin-bottom: 10px;">
                                     <label style="display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px;">Valor por Km (R$):</label>
@@ -257,7 +246,6 @@
                                 </div>
                             </div>
 
-                            <!-- 3. COMBUSTÍVEL -->
                             <div style="margin-bottom: 12px;">
                                 <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Adicionar Combustível?</label>
                                 <select id="tem-combustivel" style="width: 100%; padding: 8px; box-sizing: border-box;">
@@ -277,7 +265,6 @@
                                 </div>
                             </div>
 
-                            <!-- 4. OUTRAS DESPESAS -->
                             <div style="margin-bottom: 8px;">
                                 <label style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Adicionar Outras Despesas (Pedágios, Alimentação)?</label>
                                 <select id="tem-despesas" style="width: 100%; padding: 8px; box-sizing: border-box;">
@@ -302,13 +289,11 @@
                             </div>
                         </div>
 
-                        <!-- Condição de Pagamento -->
                         <div style="margin-bottom: 15px;">
                             <label style="display: block; font-weight: bold; margin-bottom: 5px;">Condição de Pagamento (Dias):</label>
                             <input type="text" id="payment-terms" placeholder="Ex: 30" required style="width: 100%; padding: 8px; box-sizing: border-box;">
                         </div>
 
-                        <!-- Botão de Guardar Final (Gera o Registo e Permite o PDF depois no Histórico) -->
                         <div style="margin-top: 30px;">
                             <button type="submit" style="width: 100%; padding: 16px; background: #28a745; color: white; font-size: 18px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.2);">💾 Encerrar e Guardar RAT Completa</button>
                         </div>
@@ -328,76 +313,55 @@
         const btnConfirmSig = document.getElementById('btn-confirm-sig');
         const btnNextValues = document.getElementById('btn-next-values');
 
-        // Avançar para a Tela de Resumo e Assinatura
         btnToSignature.addEventListener('click', () => {
-            // Verifica preenchimento mínimo básico (opcional mas recomendado)
             const equip = document.getElementById('equipment').value;
-            if(!equip) {
+            if (!equip) {
                 alert("Preencha ao menos o equipamento antes de avançar.");
                 return;
             }
 
-            // Preenche o Resumo com os dados atuais
             const clientSel = document.getElementById('client-select');
             document.getElementById('res-cliente').textContent = clientSel.options[clientSel.selectedIndex]?.text || '';
             document.getElementById('res-equip').textContent = equip;
             document.getElementById('res-tipo').textContent = document.getElementById('service-nature').value;
             document.getElementById('res-desc').textContent = document.getElementById('description').value;
 
-            // Oculta Técnico, Mostra Assinatura
             stepTechnical.style.display = 'none';
             stepSignature.style.display = 'block';
 
-            // Ajusta o Canvas da assinatura para garantir as proporções na nova tela visível
             resizeClientCanvas();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        // Botão voltar (Caso o cliente peça para corrigir algo)
         btnBackToTech.addEventListener('click', () => {
             stepSignature.style.display = 'none';
             stepTechnical.style.display = 'block';
         });
 
-        // Confirmar Assinatura (Bloqueia o Ecrã e Liberta o Avanço Técnico)
         btnConfirmSig.addEventListener('click', () => {
             if (clientPad.isEmpty()) {
                 alert("O cliente precisa assinar antes de confirmar.");
                 return;
             }
-            // Oculta comandos do cliente
             document.getElementById('sig-controls').style.display = 'none';
             document.getElementById('sig-correction-area').style.display = 'none';
             
-            // Bloqueia e altera o visual da assinatura (proteção)
             const canvasPad = document.getElementById('client-pad');
             canvasPad.style.opacity = '0.6';
             canvasPad.style.pointerEvents = 'none';
             canvasPad.style.border = '2px solid #28a745';
             
-            // Exibe mensagem e botão secreto para o Técnico
             document.getElementById('sig-success-area').style.display = 'block';
         });
 
-        // Técnico avança para Preenchimento Financeiro Final
         btnNextValues.addEventListener('click', () => {
-            // Oculta a área de Resumo
             stepSignature.style.display = 'none';
-            
-            // Reexibe a secção Técnica para manter o relatório visível e editável ao técnico
             stepTechnical.style.display = 'block';
-            
-            // Mas esconde o botão "Avançar para Assinatura" para evitar confusão de voltar
             btnToSignature.style.display = 'none';
-            
-            // Exibe a Parte Comercial Final
             stepCommercial.style.display = 'block';
-            
-            // Faz scroll suave até aos valores
             stepCommercial.scrollIntoView({ behavior: 'smooth' });
         });
 
-        // EXIBIÇÃO DINÂMICA DOS CAMPOS COMERCIAIS
         document.getElementById('tem-hora').addEventListener('change', function() {
             document.getElementById('bloco-turnos').style.display = this.value === 'sim' ? 'block' : 'none';
         });
@@ -411,7 +375,6 @@
             document.getElementById('bloco-despesas').style.display = this.value === 'sim' ? 'block' : 'none';
         });
 
-        // ADICIONAR MAIS ANEXOS
         document.getElementById('btn-adicionar-anexo').addEventListener('click', function() {
             const container = document.getElementById('container-anexos');
             const novaLinha = document.createElement('div');
@@ -420,8 +383,9 @@
             novaLinha.innerHTML = `
                 <input type="text" placeholder="Nome (Ex: Depois da Limpeza)" class="anexo-titulo" style="flex: 1; padding: 6px; box-sizing: border-box;">
                 <input type="file" accept="image/*" class="anexo-ficheiro" style="flex: 1; padding: 4px;">
-                <button type="button" onclick="this.parentElement.remove()" style="background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">X</button>
+                <button type="button" class="btn-remover-anexo" style="background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">X</button>
             `;
+            novaLinha.querySelector('.btn-remover-anexo').addEventListener('click', () => novaLinha.remove());
             container.appendChild(novaLinha);
         });
     </script>
@@ -439,7 +403,7 @@
 
     <script type="module">
         import { auth, db } from './js/firebase-config.js?v=3.9';
-        import { collection, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { collection, getDocs, getDoc, doc, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         onAuthStateChanged(auth, (user) => {
@@ -454,10 +418,8 @@
                 sidebar.classList.toggle('active');
             });
             document.addEventListener('click', (event) => {
-                if (sidebar.classList.contains('active')) {
-                    if (!sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
-                        sidebar.classList.remove('active');
-                    }
+                if (sidebar.classList.contains('active') && !sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
+                    sidebar.classList.remove('active');
                 }
             });
         }
@@ -468,7 +430,6 @@
             window.location.href = 'login.html';
         });
 
-        // INICIALIZAÇÃO DA ASSINATURA DO CLIENTE
         const clientCanvas = document.getElementById('client-pad');
         window.clientPad = new SignaturePad(clientCanvas, {
             minWidth: 1,
@@ -490,37 +451,101 @@
         };
 
         window.addEventListener("resize", resizeClientCanvas);
-
         document.getElementById('clear-client').addEventListener('click', () => clientPad.clear());
+
+        const selectCliente = document.getElementById('client-select');
+        const selectMaquina = document.getElementById('machine-select');
+        let maquinasCliente = [];
 
         async function carregarClientes() {
             try {
                 const querySnapshot = await getDocs(collection(db, "clients"));
-                const select = document.getElementById('client-select');
-                select.innerHTML = '<option value="">Selecione um cliente...</option>';
+                selectCliente.innerHTML = '<option value="">Selecione um cliente...</option>';
+                const clientes = [];
                 querySnapshot.forEach((docSnap) => {
                     const client = docSnap.data();
-                    const option = document.createElement('option');
-                    option.value = docSnap.id;
-                    option.textContent = client.name || client.razaoSocial;
-                    select.appendChild(option);
+                    clientes.push({ id: docSnap.id, nome: client.name || client.razaoSocial || 'Cliente' });
+                });
+                clientes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+                clientes.forEach(({ id, nome }) => {
+                    selectCliente.add(new Option(nome, id));
                 });
             } catch (error) {
                 console.error("Erro ao carregar clientes:", error);
             }
         }
+
+        async function carregarMaquinasDoCliente(clientId) {
+            selectMaquina.innerHTML = '<option value="">Nenhuma / Preencher manualmente</option>';
+            maquinasCliente = [];
+            if (!clientId) {
+                selectMaquina.innerHTML = '<option value="">Selecione um cliente primeiro...</option>';
+                return;
+            }
+
+            try {
+                const q = query(collection(db, "machines"), where("clientId", "==", clientId));
+                const snap = await getDocs(q);
+                snap.forEach((d) => {
+                    const m = { id: d.id, ...d.data() };
+                    maquinasCliente.push(m);
+                    const label = `${m.equipment || 'Equipamento'}${m.brand ? ` (${m.brand})` : ''}${m.serialNumber ? ` - Série: ${m.serialNumber}` : ''}`;
+                    selectMaquina.add(new Option(label, m.id));
+                });
+            } catch (error) {
+                console.error("Erro ao carregar máquinas do cliente:", error);
+            }
+        }
+
+        selectCliente.addEventListener('change', (e) => {
+            carregarMaquinasDoCliente(e.target.value);
+        });
+
+        selectMaquina.addEventListener('change', (e) => {
+            const m = maquinasCliente.find((item) => item.id === e.target.value);
+            if (!m) return;
+            document.getElementById('equipment').value = m.equipment || '';
+            document.getElementById('brand').value = m.brand || '';
+            document.getElementById('model').value = m.model || '';
+            document.getElementById('serial-number').value = m.serialNumber || '';
+        });
+
         carregarClientes();
 
-        function fileToBase64(file) {
+        function fileToCompressedBase64(file, maxWidth = 1280, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve(ev.target.result);
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
                 reader.readAsDataURL(file);
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = error => reject(error);
             });
         }
 
-        // SUBMISSÃO FINAL DO FORMULÁRIO (ENCERRAMENTO DA ORDEM)
+        async function obterAssinaturaTecnico() {
+            let sig = localStorage.getItem('rg_assinatura_tecnico') || null;
+            try {
+                const snap = await getDoc(doc(db, "config", "empresa"));
+                if (snap.exists() && snap.data()?.assinaturaTecnico) {
+                    sig = snap.data().assinaturaTecnico;
+                    localStorage.setItem('rg_assinatura_tecnico', sig);
+                }
+            } catch (_) { /* usa cache local */ }
+            return sig;
+        }
+
         document.getElementById('os-form').addEventListener('submit', async (e) => {
             e.preventDefault();
 
@@ -529,7 +554,8 @@
                 return;
             }
 
-            const clientId = document.getElementById('client-select').value;
+            const clientId = selectCliente.value;
+            const machineId = selectMaquina.value || null;
             const equipment = document.getElementById('equipment').value;
             const brand = document.getElementById('brand').value;
             const model = document.getElementById('model').value;
@@ -562,16 +588,16 @@
             const valorHospedagem = parseFloat(document.getElementById('valor-hospedagem').value) || 0;
             const valorDespesasTotal = temDespesas === 'sim' ? (valorPedagio + valorAlimentacao + valorHospedagem) : 0;
 
-            const technicianSignature = localStorage.getItem('rg_assinatura_tecnico') || null;
-            const customerSignature = clientPad.toDataURL(); 
+            const technicianSignature = await obterAssinaturaTecnico();
+            const customerSignature = clientPad.toDataURL();
 
             const anexoRows = document.querySelectorAll('.anexo-row');
             const attachments = [];
-            for (let row of anexoRows) {
+            for (const row of anexoRows) {
                 const tituloInput = row.querySelector('.anexo-titulo').value || 'Anexo';
                 const fileInput = row.querySelector('.anexo-ficheiro');
                 if (fileInput.files && fileInput.files[0]) {
-                    const base64Url = await fileToBase64(fileInput.files[0]);
+                    const base64Url = await fileToCompressedBase64(fileInput.files[0]);
                     attachments.push({ title: tituloInput, url: base64Url });
                 }
             }
@@ -597,13 +623,12 @@
             const valorCombustivelTotal = temCombustivel === 'sim' ? combustivelLitros * valorLitro : 0;
 
             const totalValue = (valorHorasTotal + valorKmTotal + valorCombustivelTotal + valorDespesasTotal).toFixed(2);
-            
-            // O horário final de facto é aquele que encerra a ordem (Geralmente Fim de Tarde, senão Fim de Manhã)
             const timeEndOficial = timeEndTarde ? timeEndTarde : (timeEndManha ? timeEndManha : '');
 
             try {
                 await addDoc(collection(db, "service_orders"), {
                     clientId,
+                    machineId,
                     equipment,
                     brand,
                     model,
@@ -644,7 +669,7 @@
                 });
 
                 alert("RAT encerrada e guardada com sucesso!");
-                window.location.href = 'index.html'; // Remete ao histórico onde poderá gerar o PDF final
+                window.location.href = 'index.html';
             } catch (error) {
                 console.error("Erro ao guardar RAT:", error);
                 alert("Ocorreu um erro ao guardar a RAT.");
