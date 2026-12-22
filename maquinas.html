@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <link rel="icon" href="img/ico1.png" type="image/png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Máquinas - RG Soluções Técnicas</title>
+    <link rel="stylesheet" href="css/style.css?v=3.9">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Menu Lateral (Sidebar) -->
+        <aside class="sidebar">
+            <div style="text-align: center; margin-bottom: 20px; padding: 10px;">
+                <img src="img/logo.png" alt="RG Soluções Técnicas" style="max-width: 100%; height: auto; border-radius: 4px;">
+            </div>
+            <nav>
+                <a href="index.html">🏠 Início / Histórico</a>
+                <a href="clientes.html">👥 Gestão de Clientes</a>
+                <a href="maquinas.html" class="active">🛠️ Máquinas</a>
+                <a href="nova-os.html">📋 Nova RAT</a>
+                <a href="horas-extras.html">⏱️ Horas Extras</a>
+
+                <a href="index.html?config=true" style="background: #2c3e50; text-align: center; margin-top: 15px;">⚙️ Configurações</a>
+                <a href="#" id="btn-logout" style="margin-top: 15px; background: #dc3545; text-align: center;">🚪 Terminar Sessão</a>
+
+                <div style="margin-top: 20px; text-align: center; font-size: 11px; color: #adb5bd; font-weight: 500;">
+                    Powered by CS Code Solutions
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="main-content">
+            <button type="button" class="menu-toggle" id="menuToggle">☰ Menu</button>
+
+            <div class="container" style="max-width: 800px;">
+                <h2>Cadastro de Máquinas</h2>
+
+                <!-- Formulário de Cadastro / Edição -->
+                <form id="form-maquina" style="background: #ffffff; padding: 16px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                    <input type="hidden" id="machine-id">
+
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 13px; font-weight: bold;">Cliente vinculado *</label>
+                        <select id="machine-client" required style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;">
+                            <option value="">Selecione um cliente...</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 13px; font-weight: bold;">Equipamento / Máquina *</label>
+                        <input type="text" id="machine-equipment" required placeholder="Ex: Lavadora de Alta Pressão" style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;">
+                    </div>
+
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <div style="flex: 1; min-width: 160px;">
+                            <label style="font-size: 13px; font-weight: bold;">Marca</label>
+                            <input type="text" id="machine-brand" placeholder="Ex: Kärcher" style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;">
+                        </div>
+                        <div style="flex: 1; min-width: 160px;">
+                            <label style="font-size: 13px; font-weight: bold;">Modelo</label>
+                            <input type="text" id="machine-model" placeholder="Ex: HD 585" style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 13px; font-weight: bold;">Matrícula / N° de Série</label>
+                        <input type="text" id="machine-serial" placeholder="Ex: SN-99482" style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;">
+                    </div>
+
+                    <div style="margin-bottom: 14px;">
+                        <label style="font-size: 13px; font-weight: bold;">Observações</label>
+                        <textarea id="machine-notes" rows="2" placeholder="Setor, voltagem, histórico curto..." style="width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box;"></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="submit" id="btn-salvar-maquina" style="flex: 1; min-width: 180px; background: #28a745; color: #fff; border: none; padding: 10px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                            💾 Salvar Máquina
+                        </button>
+                        <button type="button" id="btn-cancelar-edicao" style="display: none; background: #6c757d; color: #fff; border: none; padding: 10px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                            Cancelar Edição
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Filtros -->
+                <details open style="background: #f8f9fa; padding: 10px 15px; border-radius: 6px; margin-bottom: 16px; border: 1px solid #ddd;">
+                    <summary style="font-weight: bold; cursor: pointer; color: #2c3e50; font-size: 14px; outline: none;">
+                        🔍 Filtrar Máquinas por Cliente
+                    </summary>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                        <select id="filter-machine-client" style="flex: 1; min-width: 200px; padding: 8px;">
+                            <option value="">Todos os clientes</option>
+                        </select>
+                        <input type="text" id="filter-machine-search" placeholder="Buscar por nome, marca, modelo ou série..." style="flex: 1; min-width: 200px; padding: 8px;">
+                    </div>
+                </details>
+
+                <!-- Lista de Máquinas -->
+                <div id="machines-list">
+                    <p style="color: #666; text-align: center;">A carregar máquinas...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+    </script>
+
+    <script type="module">
+        import { db, auth } from './js/firebase-config.js?v=3.9';
+        import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        let authChecked = false;
+        onAuthStateChanged(auth, (user) => {
+            authChecked = true;
+            if (!user) window.location.href = 'login.html';
+        });
+        setTimeout(() => {
+            if (!authChecked && !auth.currentUser) window.location.href = 'login.html';
+        }, 2000);
+
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.querySelector('.sidebar');
+        if (menuToggle && sidebar) {
+            menuToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                sidebar.classList.toggle('active');
+            });
+            document.addEventListener('click', (event) => {
+                if (sidebar.classList.contains('active') && !sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
+                    sidebar.classList.remove('active');
+                }
+            });
+        }
+
+        document.getElementById('btn-logout')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            await signOut(auth);
+            window.location.href = 'login.html';
+        });
+
+        let clientsMap = {};
+        let allMachines = [];
+
+        const formMaquina = document.getElementById('form-maquina');
+        const btnSalvar = document.getElementById('btn-salvar-maquina');
+        const btnCancelar = document.getElementById('btn-cancelar-edicao');
+
+        function limparFormulario() {
+            formMaquina.reset();
+            document.getElementById('machine-id').value = '';
+            btnSalvar.textContent = '💾 Salvar Máquina';
+            btnCancelar.style.display = 'none';
+        }
+
+        btnCancelar.addEventListener('click', limparFormulario);
+
+        async function carregarClientes() {
+            const snap = await getDocs(collection(db, "clients"));
+            const selForm = document.getElementById('machine-client');
+            const selFilter = document.getElementById('filter-machine-client');
+
+            const clientes = [];
+            snap.forEach((d) => {
+                const data = d.data();
+                const nome = data.name || data.razaoSocial || 'Cliente';
+                clientsMap[d.id] = nome;
+                clientes.push({ id: d.id, nome });
+            });
+
+            clientes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+            clientes.forEach(({ id, nome }) => {
+                selForm.add(new Option(nome, id));
+                selFilter.add(new Option(nome, id));
+            });
+        }
+
+        function escapeHtml(texto = '') {
+            return String(texto)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderMachines() {
+            const clientFilter = document.getElementById('filter-machine-client').value;
+            const search = document.getElementById('filter-machine-search').value.trim().toLowerCase();
+            const container = document.getElementById('machines-list');
+
+            const filtered = allMachines.filter((m) => {
+                if (clientFilter && m.clientId !== clientFilter) return false;
+                if (!search) return true;
+                const alvo = `${m.equipment || ''} ${m.brand || ''} ${m.model || ''} ${m.serialNumber || ''} ${m.clientName || ''}`.toLowerCase();
+                return alvo.includes(search);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = "<p style='color:#666;text-align:center;padding:16px;'>Nenhuma máquina encontrada.</p>";
+                return;
+            }
+
+            container.innerHTML = filtered.map((m) => {
+                const clienteLabel = escapeHtml(m.clientName || clientsMap[m.clientId] || 'Cliente');
+                return `
+                    <div style="background:#ffffff;border:1px solid #e0e0e0;border-left:5px solid #007bff;padding:14px;border-radius:6px;margin-bottom:12px;box-shadow:0 2px 5px rgba(0,0,0,0.05);">
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+                            <strong style="font-size:15px;color:#2c3e50;">${escapeHtml(m.equipment || 'Sem nome')}</strong>
+                            <span style="background:#e9ecef;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold;color:#495057;white-space:nowrap;">${clienteLabel}</span>
+                        </div>
+                        <p style="margin:6px 0;font-size:13px;color:#555;">
+                            <strong>Marca:</strong> ${escapeHtml(m.brand || '-')} |
+                            <strong>Modelo:</strong> ${escapeHtml(m.model || '-')} |
+                            <strong>Série:</strong> ${escapeHtml(m.serialNumber || '-')}
+                        </p>
+                        ${m.notes ? `<p style="margin:6px 0;font-size:12px;color:#666;background:#f8f9fa;padding:6px 8px;border-radius:4px;">${escapeHtml(m.notes)}</p>` : ''}
+                        <div style="display:flex;gap:8px;margin-top:10px;">
+                            <button type="button" onclick="editarMaquina('${m.id}')" style="background:#17a2b8;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:bold;">
+                                ✏️ Editar
+                            </button>
+                            <button type="button" onclick="excluirMaquina('${m.id}')" style="background:#dc3545;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:bold;">
+                                🗑 Excluir
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function carregarMaquinas() {
+            const q = query(collection(db, "machines"), orderBy("createdAt", "desc"));
+            const snap = await getDocs(q);
+            allMachines = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            renderMachines();
+        }
+
+        formMaquina.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const machineId = document.getElementById('machine-id').value;
+            const clientId = document.getElementById('machine-client').value;
+            if (!clientId) {
+                alert("Selecione um cliente para vincular a máquina.");
+                return;
+            }
+
+            const payload = {
+                clientId,
+                clientName: clientsMap[clientId] || '',
+                equipment: document.getElementById('machine-equipment').value.trim(),
+                brand: document.getElementById('machine-brand').value.trim(),
+                model: document.getElementById('machine-model').value.trim(),
+                serialNumber: document.getElementById('machine-serial').value.trim(),
+                notes: document.getElementById('machine-notes').value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                if (machineId) {
+                    await updateDoc(doc(db, "machines", machineId), payload);
+                    alert("Máquina atualizada com sucesso!");
+                } else {
+                    payload.createdAt = new Date().toISOString();
+                    await addDoc(collection(db, "machines"), payload);
+                    alert("Máquina cadastrada e vinculada ao cliente!");
+                }
+                limparFormulario();
+                await carregarMaquinas();
+            } catch (err) {
+                console.error("Erro ao salvar máquina:", err);
+                alert("Erro ao salvar máquina no banco de dados.");
+            }
+        });
+
+        window.editarMaquina = (id) => {
+            const m = allMachines.find((item) => item.id === id);
+            if (!m) return;
+
+            document.getElementById('machine-id').value = m.id;
+            document.getElementById('machine-client').value = m.clientId || '';
+            document.getElementById('machine-equipment').value = m.equipment || '';
+            document.getElementById('machine-brand').value = m.brand || '';
+            document.getElementById('machine-model').value = m.model || '';
+            document.getElementById('machine-serial').value = m.serialNumber || '';
+            document.getElementById('machine-notes').value = m.notes || '';
+
+            btnSalvar.textContent = '💾 Atualizar Máquina';
+            btnCancelar.style.display = 'inline-block';
+            formMaquina.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.excluirMaquina = async (id) => {
+            if (!confirm("Deseja remover esta máquina?")) return;
+            try {
+                await deleteDoc(doc(db, "machines", id));
+                await carregarMaquinas();
+            } catch (err) {
+                console.error("Erro ao excluir máquina:", err);
+                alert("Erro ao excluir máquina.");
+            }
+        };
+
+        document.getElementById('filter-machine-client').addEventListener('change', renderMachines);
+        document.getElementById('filter-machine-search').addEventListener('input', renderMachines);
+
+        await carregarClientes();
+        await carregarMaquinas();
+    </script>
+</body>
+</html>
